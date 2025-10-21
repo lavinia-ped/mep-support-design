@@ -1,0 +1,205 @@
+\documentclass[twoside,11pt]{article}
+
+% ====================================================
+% AA228 LaTeX Setup
+% ====================================================
+\usepackage{aa228-jmlr2e}        % course style
+\usepackage{amsmath}             % math symbols and environments
+\usepackage{graphicx}            % figures
+\usepackage[dvipsnames]{xcolor}  % <-- enables colored text (for red/blue labels)
+\usepackage{url}                 % hyperlinks
+\usepackage{cleveref}            % smart cross-referencing
+\usepackage{subcaption}          % subfigures
+\usepackage{natbib}              % bibliography
+\bibliographystyle{plainnat}     % or abbrvnat
+
+% optional softer tones for figure labels
+\definecolor{myred}{RGB}{180,30,30}
+\definecolor{myblue}{RGB}{30,60,160}
+
+\begin{document}
+
+\title{Engineering Design under Physical and Geometric Uncertainty: Sequential Decision-Making for MEP Support Assembly}
+\newcommand{\shorttitle}{Engineering Design under Uncertainty}
+\author{\name Lavinia [Last Name] \email lavinia@stanford.edu}
+\maketitle
+
+% -----------------------------------------------------
+\section*{Problem Motivation and Context}
+
+Building mechanical, electrical, and plumbing (MEP) systems require complex support structures to maintain structural integrity and code compliance. Current design practices rely heavily on manual engineering judgment and rule-based approaches, leading to suboptimal material usage, construction delays, and design inconsistencies.
+
+The design of MEP support assemblies presents a fundamental sequential decision-making challenge: each support component placement constrains future design choices while affecting overall structural performance. Traditional optimization approaches fail because they cannot capture the sequential dependencies and discrete nature of component selection from standardized catalogs.
+
+\begin{figure}[h!]
+    \centering
+    \includegraphics[width=0.7\linewidth]{JPEG image-4A50-A86D-B2-0.jpeg}
+    \caption{Illustration of the sequential decision problem. The \textcolor{red}{fixed MEP components} (ducts and pipes) are given, while the \textcolor{blue}{support structure components} (channels, connectors, and anchors) must be placed sequentially by the decision-making agent. Each placement constrains future feasible actions, creating a sequential dependency structure.}
+    \label{fig:hilti_support}
+\end{figure}
+
+% -----------------------------------------------------
+\section*{Problem Formulation}
+
+\textbf{Core Challenge:} Given a 2D cross-section of MEP utilities and structural constraints, learn a policy to sequentially place support components from the Hilti Modular Support System catalog that maximizes structural performance while minimizing material cost.
+
+\textbf{Why Sequential?} Each support placement:
+\begin{itemize}
+    \item Creates new load paths and stress concentrations
+    \item Eliminates future placement options due to geometric conflicts
+    \item Affects required anchor strengths and spacing requirements
+    \item Changes the feasible space for subsequent decisions
+\end{itemize}
+
+\textbf{Why Reinforcement Learning?} The sequential nature, discrete action space (component catalog), and complex reward structure (multi-objective optimization) make this an ideal RL problem where traditional optimization methods struggle.
+
+% -----------------------------------------------------
+\section*{Component Representation and Action Space}
+
+\textbf{Component Catalog Representation:} The Hilti Modular Support System provides a discrete set of standardized components, each with specific geometric and mechanical properties:
+
+\begin{itemize}
+    \item \textbf{Channels:} Discrete lengths (300mm, 600mm, 1200mm) and cross-sections (C41, C41-Plus)
+    \item \textbf{Connectors:} Fixed-angle brackets (0°, 45°, 90°) with specific load capacities
+    \item \textbf{Anchors:} Chemical anchors with discrete embedment depths and load ratings
+    \item \textbf{Fasteners:} Threaded rods and nuts with standardized dimensions
+\end{itemize}
+
+\textbf{Action Encoding:} Each action $a_t = (component\_type, position, orientation, anchor\_type)$ where:
+\begin{itemize}
+    \item $component\_type \in \{C41-300, C41-600, C41-1200, bracket-45°, \ldots\}$ (discrete catalog)
+    \item $position = (x, y)$ coordinates in 2D cross-section
+    \item $orientation \in \{0°, 45°, 90°, 135°, \ldots\}$ (discrete angles)
+    \item $anchor\_type \in \{HIT-HY-70, HIT-HY-110, \ldots\}$ (discrete anchor types)
+\end{itemize}
+
+\textbf{Action Masking:} Infeasible actions are masked based on:
+\begin{itemize}
+    \item Geometric conflicts with existing components
+    \item Insufficient clearance from utilities
+    \item Exceeding maximum unbraced spans
+    \item Violating minimum edge distances
+\end{itemize}
+
+% -----------------------------------------------------
+\section*{State Representation and Environment}
+
+\textbf{State Components:} $s_t = (g_t, c_t, \theta_t, constraints_t)$ where:
+\begin{itemize}
+    \item $g_t$: 2D occupancy grid encoding utility locations and structural boundaries
+    \item $c_t$: Graph representation of placed support components with connectivity
+    \item $\theta_t$: Uncertain parameters (load distributions, anchor strengths, tolerances)
+    \item $constraints_t$: Current constraint violations and remaining requirements
+\end{itemize}
+
+\textbf{Uncertainty Sources:} Physical variability in:
+\begin{itemize}
+    \item Load distributions (dead loads, seismic loads, operational loads)
+    \item Anchor pullout strengths (affected by concrete quality, installation)
+    \item Construction tolerances (positioning accuracy, alignment)
+    \item Material properties (channel stiffness, connector strength)
+\end{itemize}
+
+\textbf{Environment Dynamics:} 
+\begin{itemize}
+    \item Deterministic geometric updates when components are placed
+    \item Stochastic load and strength variations sampled from engineering distributions
+    \item Episode termination when all utilities are supported or constraint violations occur
+\end{itemize}
+
+% -----------------------------------------------------
+\section*{Reward Function Design}
+
+The multi-objective reward function balances competing design goals:
+
+\[R(s_t, a_t) = \lambda_{\text{feas}}r_{\text{feas}} + \lambda_{\text{stab}}r_{\text{stab}} + \lambda_{\text{cost}}r_{\text{cost}} + \lambda_{\text{robust}}r_{\text{robust}}\]
+
+where:
+\begin{itemize}
+    \item $r_{\text{feas}}(s_t, a_t)$: Penalty for constraint violations (clearance, span, edge distance)
+    \item $r_{\text{stab}}(s_t, a_t)$: Reward for structural stability (low deflection, adequate safety factors)
+    \item $r_{\text{cost}}(s_t, a_t)$: Negative reward for material usage and installation complexity
+    \item $r_{\text{robust}}(s_t, a_t)$: Reward for performance under load/geometric perturbations
+\end{itemize}
+
+\textbf{Reward Shaping:} Intermediate rewards guide learning:
+\begin{itemize}
+    \item Small positive reward for each successfully placed component
+    \item Larger reward for supporting a utility segment
+    \item Bonus for completing all utilities within constraints
+    \item Penalty for episode termination due to constraint violations
+\end{itemize}
+
+% -----------------------------------------------------
+\section*{Technical Approach}
+
+\textbf{Baseline Methods:}
+\begin{itemize}
+    \item \textbf{Dueling Double DQN (DDQN):} Standard deep RL baseline with prioritized experience replay
+    \item \textbf{Quantile Regression DQN (QR-DQN):} Distributional RL for risk-sensitive optimization under uncertainty
+    \item \textbf{Recurrent QR-DQN:} GRU-based architecture for handling partial observability and temporal dependencies
+\end{itemize}
+
+\textbf{State Encoding:}
+\begin{itemize}
+    \item \textbf{CNN Architecture:} Multi-scale convolutional layers over 2D occupancy grids
+    \item \textbf{Graph Neural Network:} Node embeddings for component connectivity and load transfer
+    \item \textbf{Hybrid Representation:} CNN for spatial features + GNN for structural relationships
+\end{itemize}
+
+\textbf{Training Strategy:}
+\begin{itemize}
+    \item \textbf{Curriculum Learning:} Start with single-utility scenarios, progress to multi-trade assemblies
+    \item \textbf{Experience Replay:} Buffer size 100k-500k transitions, prioritized sampling
+    \item \textbf{Hyperparameters:} Learning rate 1e-4 to 3e-4, batch size 64-128, $\gamma=0.99$
+\end{itemize}
+
+% -----------------------------------------------------
+\section*{Evaluation Framework}
+
+\textbf{Scenario Suite:} Eight synthetic MEP cross-sections with increasing complexity:
+\begin{itemize}
+    \item S1-S2: Single utility (HVAC duct or electrical conduit)
+    \item S3-S4: Dual utilities with clearance conflicts
+    \item S5-S6: Multi-trade assemblies (HVAC + electrical + plumbing)
+    \item S7-S8: High-density configurations with strict constraints
+\end{itemize}
+
+\textbf{Performance Metrics:}
+\begin{itemize}
+    \item \textbf{Design Quality:} Feasibility rate, structural safety factors, material efficiency
+    \item \textbf{Learning Efficiency:} Convergence speed, sample efficiency, stability across runs
+    \item \textbf{Robustness:} Performance degradation under geometric/load perturbations
+    \item \textbf{Practical Viability:} Comparison with manual baseline designs
+\end{itemize}
+
+\textbf{Baseline Comparisons:}
+\begin{itemize}
+    \item Manual designs following Hilti engineering guidelines
+    \item Greedy placement strategies (closest-fit, load-based)
+    \item Traditional optimization approaches (where computationally feasible)
+\end{itemize}
+
+\textbf{Statistical Analysis:}
+\begin{itemize}
+    \item Minimum 3 independent training runs per agent-scenario pair
+    \item Statistical significance testing for performance differences
+    \item Ablation studies on reward function components and state representations
+\end{itemize}
+
+% -----------------------------------------------------
+\section*{Expected Contributions}
+
+\begin{itemize}
+    \item First application of deep RL to automated MEP support design
+    \item Novel component representation scheme for standardized engineering catalogs
+    \item Multi-objective reward function balancing structural, economic, and robustness criteria
+    \item Comprehensive evaluation framework for engineering design automation
+    \item Insights into sample efficiency and generalization in structured sequential design problems
+\end{itemize}
+
+\bibliography{references}
+
+\end{document}
+
+

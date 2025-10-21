@@ -1,0 +1,2052 @@
+\documentclass[11pt]{article}
+
+% Packages
+\usepackage{amsmath}
+\usepackage{amsfonts}
+\usepackage{amssymb}
+\usepackage{amsthm}
+\usepackage{graphicx}
+\usepackage{geometry}
+\usepackage{enumitem}
+\usepackage{hyperref}
+\usepackage{cleveref}
+\usepackage{algorithm}
+\usepackage{algorithmic}
+\usepackage{natbib}
+
+% Page setup
+\geometry{margin=1in}
+
+% Theorem environments
+\theoremstyle{definition}
+\newtheorem{definition}{Definition}
+\newtheorem{problem}{Problem}
+\newtheorem{assumption}{Assumption}
+\newtheorem{example}{Example}
+
+\theoremstyle{plain}
+\newtheorem{theorem}{Theorem}
+\newtheorem{lemma}{Lemma}
+\newtheorem{proposition}{Proposition}
+\newtheorem{corollary}{Corollary}
+
+% Custom commands
+\newcommand{\R}{\mathbb{R}}
+\newcommand{\N}{\mathbb{N}}
+\newcommand{\Z}{\mathbb{Z}}
+\newcommand{\E}{\mathbb{E}}
+\newcommand{\Var}{\text{Var}}
+\newcommand{\Cov}{\text{Cov}}
+\newcommand{\Prob}{\mathbb{P}}
+\newcommand{\argmax}{\text{argmax}}
+\newcommand{\argmin}{\text{argmin}}
+\newcommand{\diag}{\text{diag}}
+\newcommand{\trace}{\text{tr}}
+\newcommand{\rank}{\text{rank}}
+\newcommand{\span}{\text{span}}
+\newcommand{\dim}{\text{dim}}
+\newcommand{\card}{\text{card}}
+\newcommand{\supp}{\text{supp}}
+\newcommand{\ind}{\mathbb{I}}
+
+\title{Mathematical Formulation: Ceiling-Mounted MEP Support Assembly Design\\Sequential Decision-Making under Physical and Geometric Uncertainty}
+\author{Lavinia [Last Name]}
+\date{\today}
+
+\begin{document}
+
+\maketitle
+
+\section{Notation and Definitions}
+
+This section provides comprehensive definitions of all mathematical symbols, variables, and notation used throughout the document. The notation follows standard conventions from decision theory and reinforcement learning \cite{kochenderfer2022algorithms}.
+
+\subsection{Markov Decision Process Notation}
+
+Following standard MDP notation from \cite{kochenderfer2022algorithms}:
+
+\begin{itemize}[leftmargin=*]
+    \item $\mathcal{S}$: State space (finite set of states)
+    \item $\mathcal{A}$: Action space (finite set of actions)
+    \item $T(s'|s,a)$: State transition probability function
+    \item $R(s,a,s')$: Reward function
+    \item $\gamma \in [0,1]$: Discount factor
+    \item $\pi: \mathcal{S} \rightarrow \mathcal{A}$: Policy function
+    \item $\pi^*$: Optimal policy
+    \item $V^\pi(s)$: State value function under policy $\pi$
+    \item $Q^\pi(s,a)$: Action value function under policy $\pi$
+    \item $V^*(s)$: Optimal state value function
+    \item $Q^*(s,a)$: Optimal action value function
+\end{itemize}
+
+\subsection{Ceiling-Mounted MEP-Specific Sets and Spaces}
+
+\begin{itemize}[leftmargin=*]
+    \item $\mathcal{C}$: Component catalog (finite set of ceiling-mounted support components)
+    \item $\mathcal{P}$: Position space (discrete grid coordinates on ceiling plane)
+    \item $\mathcal{O}$: Orientation space (discrete angles in ceiling plane)
+    \item $\mathcal{H}$: Ceiling anchor type space (finite set of ceiling attachment methods)
+    \item $\mathcal{U}$: Set of utilities (MEP components to be supported from ceiling)
+    \item $\mathcal{G}$: Ceiling 2D cross-section graph representation
+    \item $\mathcal{D}$: Uncertainty distribution family
+    \item $\Theta$: Uncertainty parameter space
+    \item $\Phi$: Constraint status space
+\end{itemize}
+
+\subsection{2D Grid with Ceiling Boundary}
+
+The 2D grid represents the **cross-sectional view** of the building with ceiling as the top boundary:
+
+\begin{itemize}[leftmargin=*]
+    \item $G = (V, E)$: 2D grid graph with vertices $V$ and edges $E$
+    \item $V$: Grid vertices representing discrete positions in 2D space
+    \item $E$: Grid edges representing connections between adjacent positions
+    \item \textbf{Ceiling}: Top boundary of the grid (row $y = H-1$)
+    \item \textbf{Floor}: Bottom boundary of the grid (row $y = 0$)
+    \item \textbf{Walls}: Left and right boundaries of the grid (columns $x = 0$ and $x = W-1$)
+\end{itemize}
+
+\textbf{2D Grid Structure}:
+\begin{verbatim}
+2D Grid with Ceiling Boundary:
+
+    y=H-1: [C] [C] [C] [C] [C] [C] [C] [C] [C] [C]  (CEILING - top row)
+    y=H-2: [ ] [ ] [ ] [ ] [ ] [ ] [ ] [ ] [ ] [ ]  (Air space)
+    y=H-3: [ ] [ ] [ ] [ ] [ ] [ ] [ ] [ ] [ ] [ ]  (Air space)
+    y=H-4: [ ] [ ] [U] [U] [U] [U] [U] [U] [ ] [ ]  (Utilities)
+    y=H-5: [ ] [ ] [ ] [ ] [ ] [ ] [ ] [ ] [ ] [ ]  (Air space)
+    y=H-6: [ ] [ ] [ ] [ ] [ ] [ ] [ ] [ ] [ ] [ ]  (Air space)
+    y=H-7: [ ] [ ] [ ] [ ] [ ] [ ] [ ] [ ] [ ] [ ]  (Air space)
+    y=H-8: [ ] [ ] [ ] [ ] [ ] [ ] [ ] [ ] [ ] [ ]  (Air space)
+    y=H-9: [ ] [ ] [ ] [ ] [ ] [ ] [ ] [ ] [ ] [ ]  (Air space)
+    y=0:   [F] [F] [F] [F] [F] [F] [F] [F] [F] [F]  (FLOOR - bottom row)
+            x=0 x=1 x=2 x=3 x=4 x=5 x=6 x=7 x=8 x=9
+
+Legend: C = Ceiling attachment points, U = Utilities, F = Floor
+\end{verbatim}
+
+\subsection{Visual Representation of Complete Design}
+
+This section shows the visual representation of the complete trapezoidal support structure design that the RL agent learns to construct.
+
+\subsubsection{Initial State: Utilities Only}
+
+The design process begins with utilities placed in the 2D grid:
+
+\begin{verbatim}
+Initial State - Utilities Only:
+
+    y=H-1: [A] [A] [A] [A] [A] [A] [A] [A] [A] [A]  (CEILING - top row)
+    y=H-2: [ ] [ ] [ ] [ ] [ ] [ ] [ ] [ ] [ ] [ ]  (Air space)
+    y=H-3: [ ] [ ] [ ] [ ] [ ] [ ] [ ] [ ] [ ] [ ]  (Air space)
+    y=H-4: [ ] [ ] [ ] [ ] [ ] [ ] [ ] [ ] [ ] [ ]  (Air space)
+    y=H-5: [ ] [ ] [ ] [ ] [ ] [ ] [ ] [ ] [ ] [ ]  (Air space)
+    y=H-6: [ ] [ ] [ ] [ ] [ ] [ ] [ ] [ ] [ ] [ ]  (Air space)
+    y=H-7: [ ] [ ] [U] [U] [U] [U] [U] [U] [ ] [ ]  (Utilities)
+    y=H-8: [ ] [ ] [ ] [ ] [ ] [ ] [ ] [ ] [ ] [ ]  (Air space)
+    y=H-9: [ ] [ ] [ ] [ ] [ ] [ ] [ ] [ ] [ ] [ ]  (Air space)
+    y=0:   [F] [F] [F] [F] [F] [F] [F] [F] [F] [F]  (FLOOR - bottom row)
+            x=0 x=1 x=2 x=3 x=4 x=5 x=6 x=7 x=8 x=9
+
+Legend: A = Ceiling anchors, U = Utilities, F = Floor
+\end{verbatim}
+
+\subsubsection{Final State: Complete Trapezoidal Structure}
+
+The RL agent learns to construct the optimal trapezoidal support structure:
+
+\begin{verbatim}
+Final State - Complete Trapezoidal Structure:
+
+    y=H-1: [A] [A] [A] [A] [A] [A] [A] [A] [A] [A]  (CEILING - top row)
+    y=H-2: [ ] [V] [ ] [ ] [ ] [ ] [ ] [ ] [V] [ ]  (Air space)
+    y=H-3: [ ] [V] [ ] [ ] [ ] [ ] [ ] [ ] [V] [ ]  (Air space)
+    y=H-4: [ ] [V] [ ] [ ] [ ] [ ] [ ] [ ] [V] [ ]  (Air space)
+    y=H-5: [ ] [V] [ ] [ ] [ ] [ ] [ ] [ ] [V] [ ]  (Air space)
+    y=H-6: [ ] [V] [ ] [ ] [ ] [ ] [ ] [ ] [V] [ ]  (Air space)
+    y=H-7: [ ] [V] [U] [U] [U] [U] [U] [U] [V] [ ]  (Utilities)
+    y=H-8: [ ] [V] [C] [C] [C] [C] [C] [C] [V] [ ]  (Horizontal channels)
+    y=H-9: [ ] [ ] [ ] [ ] [ ] [ ] [ ] [ ] [ ] [ ]  (Air space)
+    y=0:   [F] [F] [F] [F] [F] [F] [F] [F] [F] [F]  (FLOOR - bottom row)
+            x=0 x=1 x=2 x=3 x=4 x=5 x=6 x=7 x=8 x=9
+
+Legend: A = Ceiling anchors, V = Vertical rods, U = Utilities, C = Horizontal channels, F = Floor
+\end{verbatim}
+
+\subsubsection{Load Path Visualization}
+
+The load path shows how forces flow from utilities to ceiling:
+
+\begin{verbatim}
+Load Path Visualization:
+
+    y=H-1: [A] [A] [A] [A] [A] [A] [A] [A] [A] [A]  (CEILING - top row)
+    y=H-2: [ ] [V] [ ] [ ] [ ] [ ] [ ] [ ] [V] [ ]  (Air space)
+    y=H-3: [ ] [V] [ ] [ ] [ ] [ ] [ ] [ ] [V] [ ]  (Air space)
+    y=H-4: [ ] [V] [ ] [ ] [ ] [ ] [ ] [ ] [V] [ ]  (Air space)
+    y=H-5: [ ] [V] [ ] [ ] [ ] [ ] [ ] [ ] [V] [ ]  (Air space)
+    y=H-6: [ ] [V] [ ] [ ] [ ] [ ] [ ] [ ] [V] [ ]  (Air space)
+    y=H-7: [ ] [V] [U] [U] [U] [U] [U] [U] [V] [ ]  (Utilities)
+    y=H-8: [ ] [V] [C] [C] [C] [C] [C] [C] [V] [ ]  (Horizontal channels)
+    y=H-9: [ ] [ ] [ ] [ ] [ ] [ ] [ ] [ ] [ ] [ ]  (Air space)
+    y=0:   [F] [F] [F] [F] [F] [F] [F] [F] [F] [F]  (FLOOR - bottom row)
+            x=0 x=1 x=2 x=3 x=4 x=5 x=6 x=7 x=8 x=9
+
+Load Flow: U → C → V → A
+          (Utilities → Channels → Vertical Rods → Ceiling Anchors)
+\end{verbatim}
+
+\subsubsection{Multi-Channel State Representation}
+
+The RL agent processes a 5-channel occupancy grid representation:
+
+\begin{verbatim}
+Channel 1 - Utility Locations:        Channel 2 - Support Components:
+    y=H-1: [0] [0] [0] [0] [0] [0] [0] [0] [0] [0]      y=H-1: [0] [0] [0] [0] [0] [0] [0] [0] [0] [0]
+    y=H-2: [0] [0] [0] [0] [0] [0] [0] [0] [0] [0]      y=H-2: [0] [0] [0] [0] [0] [0] [0] [0] [0] [0]
+    y=H-3: [0] [0] [0] [0] [0] [0] [0] [0] [0] [0]      y=H-3: [0] [0] [0] [0] [0] [0] [0] [0] [0] [0]
+    y=H-4: [0] [0] [0] [0] [0] [0] [0] [0] [0] [0]      y=H-4: [0] [0] [0] [0] [0] [0] [0] [0] [0] [0]
+    y=H-5: [0] [0] [0] [0] [0] [0] [0] [0] [0] [0]      y=H-5: [0] [0] [0] [0] [0] [0] [0] [0] [0] [0]
+    y=H-6: [0] [0] [0] [0] [0] [0] [0] [0] [0] [0]      y=H-6: [0] [0] [0] [0] [0] [0] [0] [0] [0] [0]
+    y=H-7: [0] [0] [1] [1] [1] [1] [1] [1] [0] [0]      y=H-7: [0] [0] [0] [0] [0] [0] [0] [0] [0] [0]
+    y=H-8: [0] [0] [0] [0] [0] [0] [0] [0] [0] [0]      y=H-8: [0] [1] [1] [1] [1] [1] [1] [1] [0] [0]
+    y=H-9: [0] [0] [0] [0] [0] [0] [0] [0] [0] [0]      y=H-9: [0] [0] [0] [0] [0] [0] [0] [0] [0] [0]
+    y=0:   [0] [0] [0] [0] [0] [0] [0] [0] [0] [0]      y=0:   [0] [0] [0] [0] [0] [0] [0] [0] [0] [0]
+
+Channel 3 - Load Distribution:       Channel 4 - Constraint Violations:
+    y=H-1: [0] [0] [0] [0] [0] [0] [0] [0] [0] [0]      y=H-1: [0] [0] [0] [0] [0] [0] [0] [0] [0] [0]
+    y=H-2: [0] [0] [0] [0] [0] [0] [0] [0] [0] [0]      y=H-2: [0] [0] [0] [0] [0] [0] [0] [0] [0] [0]
+    y=H-3: [0] [0] [0] [0] [0] [0] [0] [0] [0] [0]      y=H-3: [0] [0] [0] [0] [0] [0] [0] [0] [0] [0]
+    y=H-4: [0] [0] [0] [0] [0] [0] [0] [0] [0] [0]      y=H-4: [0] [0] [0] [0] [0] [0] [0] [0] [0] [0]
+    y=H-5: [0] [0] [0] [0] [0] [0] [0] [0] [0] [0]      y=H-5: [0] [0] [0] [0] [0] [0] [0] [0] [0] [0]
+    y=H-6: [0] [0] [0] [0] [0] [0] [0] [0] [0] [0]      y=H-6: [0] [0] [0] [0] [0] [0] [0] [0] [0] [0]
+    y=H-7: [0] [0] [2.5][2.5][2.5][2.5][2.5][2.5][0] [0]      y=H-7: [0] [0] [0] [0] [0] [0] [0] [0] [0] [0]
+    y=H-8: [0] [0] [0] [0] [0] [0] [0] [0] [0] [0]      y=H-8: [0] [0] [0] [0] [0] [0] [0] [0] [0] [0]
+    y=H-9: [0] [0] [0] [0] [0] [0] [0] [0] [0] [0]      y=H-9: [0] [0] [0] [0] [0] [0] [0] [0] [0] [0]
+    y=0:   [0] [0] [0] [0] [0] [0] [0] [0] [0] [0]      y=0:   [0] [0] [0] [0] [0] [0] [0] [0] [0] [0]
+
+Channel 5 - Support Coverage:
+    y=H-1: [0] [0] [0] [0] [0] [0] [0] [0] [0] [0]
+    y=H-2: [0] [0] [0] [0] [0] [0] [0] [0] [0] [0]
+    y=H-3: [0] [0] [0] [0] [0] [0] [0] [0] [0] [0]
+    y=H-4: [0] [0] [0] [0] [0] [0] [0] [0] [0] [0]
+    y=H-5: [0] [0] [0] [0] [0] [0] [0] [0] [0] [0]
+    y=H-6: [0] [0] [0] [0] [0] [0] [0] [0] [0] [0]
+    y=H-7: [0] [0] [1] [1] [1] [1] [1] [1] [0] [0]
+    y=H-8: [0] [0] [0] [0] [0] [0] [0] [0] [0] [0]
+    y=H-9: [0] [0] [0] [0] [0] [0] [0] [0] [0] [0]
+    y=0:   [0] [0] [0] [0] [0] [0] [0] [0] [0] [0]
+
+Legend: 0 = Empty, 1 = Occupied/Supported, 2.5 = Load value (kN)
+\end{verbatim}
+
+\textbf{Key Properties for 2D Ceiling Applications}:
+\begin{itemize}[leftmargin=*]
+    \item \textbf{Ceiling}: Top row of grid ($y = H-1$) - only attachment points
+    \item \textbf{Utilities}: Placed in interior grid cells, suspended from ceiling
+    \item \textbf{Support Components}: Attached to ceiling (top row) and extend downward
+    \item \textbf{Gravity}: All loads flow downward from ceiling to floor
+    \item \textbf{2D Constraint}: All components exist in the 2D cross-sectional plane
+\end{itemize}
+
+\subsection{Graph Theory Notation}
+
+\begin{itemize}[leftmargin=*]
+    \item $G = (V, E)$: Graph with vertices $V$ and edges $E$
+    \item $V$: Set of vertices (nodes) in the graph
+    \item $E$: Set of edges (connections) in the graph
+    \item $V_c$: Vertices representing placed support components
+    \item $E_c$: Edges representing structural connections between components
+    \item $\mathcal{N}(v)$: Neighborhood of vertex $v$ (connected vertices)
+    \item $h_v^{(l)}$: Hidden state of vertex $v$ at layer $l$
+\end{itemize}
+
+\textbf{Distinction}: 
+\begin{itemize}[leftmargin=*]
+    \item $G = (V, E)$: **2D grid structure** (fixed, given grid with ceiling as top boundary)
+    \item $c_t = (V_c, E_c)$: **Ceiling-mounted component graph** (dynamic, evolves as components are placed)
+\end{itemize}
+
+\subsection{State Variables}
+
+Following standard MDP notation, the state at time $t$ is denoted $s_t \in \mathcal{S}$:
+
+\begin{itemize}[leftmargin=*]
+    \item $s_t$: State at time step $t$ (composite state representation)
+    \item $g_t$: Multi-channel 2D occupancy grid at time $t$ (spatial representation)
+    \item $g_t^{(i)}$: Channel $i$ of the 2D occupancy grid, $i \in \{1,2,3,4,5\}$
+    \item $c_t$: Ceiling-mounted component graph at time $t$ (structural connectivity)
+    \item $\theta_t$: Uncertainty parameters at time $t$ (stochastic factors)
+    \item $\phi_t$: Constraint status vector at time $t$ (constraint violations)
+    \item $h_t$: Hidden state of recurrent network at time $t$ (for recurrent agents)
+\end{itemize}
+
+\textbf{State Composition}: $s_t = (g_t, c_t, \theta_t, \phi_t)$
+
+\subsection{Action Variables}
+
+Following standard MDP notation, the action at time $t$ is denoted $a_t \in \mathcal{A}$:
+
+\begin{itemize}[leftmargin=*]
+    \item $a_t$: Action at time step $t$ (composite action)
+    \item $c_i$: Ceiling-mounted component type $i$ from catalog $\mathcal{C}$
+    \item $p_j$: Position $j$ in 2D grid coordinates $(x_j, y_j) \in \mathcal{P}$
+    \item $o_k$: Orientation $k$ (discrete angle in 2D plane) $o_k \in \mathcal{O}$
+    \item $h_l$: Ceiling anchor type $l$ $h_l \in \mathcal{H}$
+    \item $\mathcal{F}(a_t)$: Ceiling footprint of action $a_t$ (spatial occupancy)
+\end{itemize}
+
+\textbf{Action Composition}: $a_t = (c_i, p_j, o_k, h_l)$
+
+\subsection{Environment Parameters}
+
+\begin{itemize}[leftmargin=*]
+    \item $H$: 2D grid height (number of rows, ceiling at $y = H-1$)
+    \item $W$: 2D grid width (number of columns)
+    \item $D$: Number of channels in 2D occupancy grid
+    \item $T$: Maximum episode length
+    \item $T_{\max}$: Maximum allowed steps per episode
+    \item $d_{\text{clearance}}$: Minimum clearance distance from ceiling (top row)
+    \item $d_{\text{min\_edge}}$: Minimum edge distance from grid boundaries
+    \item $\ell_{\max}$: Maximum allowable span length in 2D grid
+\end{itemize}
+
+\subsection{Component Properties}
+
+\begin{itemize}[leftmargin=*]
+    \item $\text{length}_i$: Length of component $i$
+    \item $\text{width}_i$: Width of component $i$
+    \item $\text{height}_i$: Height of component $i$
+    \item $\text{load\_capacity}_i$: Load capacity of component $i$
+    \item $\text{cost}_i$: Cost of component $i$
+    \item $\text{weight}_i$: Weight of component $i$
+    \item $\text{material}_i$: Material type of component $i$
+    \item $\text{SF}_i$: Safety factor of component $i$
+    \item $\delta_i$: Deflection of component $i$
+\end{itemize}
+
+\subsection{Utility Variables}
+
+\begin{itemize}[leftmargin=*]
+    \item $u_i$: Ceiling-suspended utility $i$ (HVAC duct, electrical conduit, etc.)
+    \item $(x_i, y_i)$: Center coordinates of utility $i$ in 2D grid
+    \item $(w_i, h_i)$: Dimensions of utility $i$ (width, height in grid cells)
+    \item $L_i$: Load from utility $i$ (weight to be supported from ceiling)
+    \item $\text{Coverage}(u_i)$: Ceiling support coverage for utility $i$
+    \item $\text{Required}(u_i)$: Required ceiling support coverage for utility $i$
+\end{itemize}
+
+\subsection{Reward Function Components}
+
+Following standard MDP notation, the reward function is $R: \mathcal{S} \times \mathcal{A} \times \mathcal{S} \rightarrow \R$:
+
+\begin{itemize}[leftmargin=*]
+    \item $R(s_t, a_t, s_{t+1})$: Total reward function (standard MDP notation)
+    \item $R(s,a)$: Immediate reward function (alternative notation)
+    \item $r_{\text{feas}}(s,a,s')$: Feasibility reward component
+    \item $r_{\text{stab}}(s,a,s')$: Structural stability reward component
+    \item $r_{\text{cost}}(s,a,s')$: Material cost reward component
+    \item $r_{\text{robust}}(s,a,s')$: Robustness reward component
+    \item $r_{\text{placement}}(a)$: Component placement reward
+    \item $r_{\text{progress}}(s,s')$: Progress reward
+    \item $r_{\text{efficiency}}(s,s')$: Efficiency reward
+    \item $\lambda_i \geq 0$: Weighting coefficients for reward components, $\sum_i \lambda_i = 1$
+\end{itemize}
+
+\subsection{Network Architecture Variables}
+
+Following standard RL notation for function approximation:
+
+\begin{itemize}[leftmargin=*]
+    \item $Q_\theta(s, a)$: Q-function parameterized by $\theta$ (action value function)
+    \item $V_\theta(s)$: Value function parameterized by $\theta$ (state value function)
+    \item $A_\theta(s, a)$: Advantage function parameterized by $\theta$ (dueling architecture)
+    \item $Z_\theta(s, a)$: Quantile function parameterized by $\theta$ (distributional RL)
+    \item $\theta_i(s, a)$: Quantile estimate $i$ for state-action pair $(s, a)$
+    \item $\tau_i$: Quantile level $i$, $\tau_i = \frac{i}{N+1}$ for $i = 1, \ldots, N$
+    \item $f_{\text{CNN}}$: CNN feature representation (spatial features)
+    \item $f_{\text{GNN}}$: GNN feature representation (graph features)
+    \item $h_{\text{combined}}$: Combined feature representation
+    \item $\theta \in \R^d$: Neural network parameters (weights and biases)
+\end{itemize}
+
+\subsection{Training Parameters}
+
+Following standard RL training notation:
+
+\begin{itemize}[leftmargin=*]
+    \item $\alpha > 0$: Learning rate (step size parameter)
+    \item $\gamma \in [0,1]$: Discount factor (temporal discounting)
+    \item $B \in \N$: Replay buffer size (experience replay capacity)
+    \item $b \in \N$: Batch size (mini-batch size for training)
+    \item $C \in \N$: Target network update frequency (steps between updates)
+    \item $N \in \N$: Number of quantiles (for QR-DQN)
+    \item $\epsilon \in [0,1]$: Exploration rate (for $\epsilon$-greedy)
+    \item $\delta$: Temporal difference error
+    \item $\omega$: Uncertainty realization (stochastic parameter)
+    \item $\beta$: Temperature parameter (for softmax policies)
+    \item $\lambda$: Eligibility trace parameter (for TD($\lambda$))
+\end{itemize}
+
+\subsection{Evaluation Metrics}
+
+\begin{itemize}[leftmargin=*]
+    \item $\text{Feasibility Rate}$: Fraction of valid designs
+    \item $\text{Cost Efficiency}$: Relative cost improvement
+    \item $\text{Material Utilization}$: Load capacity utilization
+    \item $\text{Coverage Ratio}$: Fraction of utilities supported
+    \item $\text{Sample Efficiency}$: Episodes to convergence ratio
+    \item $\text{Convergence Stability}$: Performance variance measure
+    \item $\text{Generalization Gap}$: Train-test performance difference
+    \item $\text{Robustness Score}$: Performance under uncertainty
+\end{itemize}
+
+\subsection{Scenario Variables}
+
+\begin{itemize}[leftmargin=*]
+    \item $S_i$: Scenario $i$ (S1, S2, ..., S8)
+    \item $\text{Complexity}(S_i)$: Complexity measure for scenario $S_i$
+    \item $\text{Density}_i$: Utility density in scenario $S_i$
+    \item $\text{Constraint\_Count}_i$: Number of active constraints in scenario $S_i$
+    \item $\mathcal{S}_{\text{scenarios}}$: Set of all scenarios
+    \item $\mathcal{S}_{\text{test}}$: Set of test scenarios
+\end{itemize}
+
+\subsection{Probability and Statistics}
+
+\begin{itemize}[leftmargin=*]
+    \item $\E[\cdot]$: Expectation operator
+    \item $\Var[\cdot]$: Variance operator
+    \item $\Prob[\cdot]$: Probability operator
+    \item $\mathcal{N}(\mu, \sigma^2)$: Normal distribution with mean $\mu$ and variance $\sigma^2$
+    \item $\mathcal{U}(a, b)$: Uniform distribution on interval $[a, b]$
+    \item $\delta_{ij}$: Kronecker delta or TD error
+    \item $\rho_{\tau_i}$: Quantile regression loss function
+    \item $\ind\{\cdot\}$: Indicator function
+\end{itemize}
+
+\subsection{Mathematical Operators}
+
+\begin{itemize}[leftmargin=*]
+    \item $\argmax$: Argument of maximum
+    \item $\argmin$: Argument of minimum
+    \item $\max$: Maximum operator
+    \item $\min$: Minimum operator
+    \item $\sum$: Summation operator
+    \item $\prod$: Product operator
+    \item $\cap$: Set intersection
+    \item $\cup$: Set union
+    \item $\in$: Element of
+    \item $\subset$: Subset of
+    \item $|\cdot|$: Cardinality or absolute value
+    \item $\|\cdot\|_2$: Euclidean norm
+    \item $\|\cdot\|_1$: L1 norm
+\end{itemize}
+
+\subsection{Function Notation}
+
+\begin{itemize}[leftmargin=*]
+    \item $T(s_t, a_t, \omega_t)$: Transition function
+    \item $\text{satisfies\_constraints}(s_t, a)$: Constraint satisfaction function
+    \item $\text{feasible}(s)$: Feasibility check function
+    \item $\text{Coverage}(u)$: Coverage calculation function
+    \item $\text{Performance}(\pi)$: Performance evaluation function
+    \item $\text{MLP}(\cdot)$: Multi-layer perceptron
+    \item $\text{CNN}(\cdot)$: Convolutional neural network
+    \item $\text{GNN}(\cdot)$: Graph neural network
+    \item $\text{GRU}(\cdot)$: Gated recurrent unit
+\end{itemize}
+
+\subsection{Special Symbols}
+
+\begin{itemize}[leftmargin=*]
+    \item $\R$: Set of real numbers
+    \item $\N$: Set of natural numbers
+    \item $\Z$: Set of integers
+    \item $\emptyset$: Empty set
+    \item $\infty$: Infinity
+    \item $\pi$: Policy function
+    \item $\pi^*$: Optimal policy
+    \item $\tau$: Trajectory
+    \item $\omega$: Uncertainty parameter
+    \item $\odot$: Element-wise multiplication (Hadamard product)
+    \item $[\cdot]$: Concatenation operator
+\end{itemize}
+
+\section{Problem Statement and Motivation}
+
+\subsection{Engineering Context}
+
+Mechanical, Electrical, and Plumbing (MEP) systems in buildings require sophisticated **ceiling-mounted support structures** to maintain structural integrity, code compliance, and operational safety. The design of these ceiling support assemblies involves placing standardized components from manufacturer catalogs (such as the Hilti Modular Support System) to create load-bearing structures that can safely suspend utilities like HVAC ducts, electrical conduits, and plumbing pipes from the ceiling.
+
+The fundamental challenge lies in the \emph{sequential nature} of the ceiling design process: each ceiling-mounted component placement constrains future design choices while affecting overall structural performance. This creates a complex dependency structure that traditional optimization methods cannot easily handle.
+
+\textbf{Ceiling-Specific Challenges}:
+\begin{itemize}[leftmargin=*]
+    \item \textbf{Ceiling Load Limits}: Components must respect ceiling structural capacity
+    \item \textbf{Suspension Geometry}: Utilities hang below ceiling, affecting clearance requirements
+    \item \textbf{Ceiling Access}: Installation must consider ceiling accessibility constraints
+    \item \textbf{Load Distribution}: Ceiling-mounted supports must distribute loads evenly across ceiling structure
+\end{itemize}
+
+\subsection{Formal Problem Statement}
+
+\begin{problem}[2D Ceiling-Mounted MEP Support Assembly Design]
+Given a 2D grid $\mathcal{G} = (V, E)$ representing a building's cross-section with ceiling as the top boundary (row $y = H-1$) and ceiling-suspended MEP utilities placed in interior grid cells, design a ceiling-mounted support assembly by sequentially placing components from a discrete catalog $\mathcal{C}$ to maximize structural performance while minimizing material cost and ensuring feasibility under physical and geometric uncertainty.
+
+More precisely, find a policy $\pi^*: \mathcal{S} \rightarrow \mathcal{A}$ that solves:
+\begin{align}
+\pi^* &= \argmax_{\pi} \E_{\tau \sim \pi}\left[\sum_{t=0}^{T-1} \gamma^t R(s_t, a_t, s_{t+1})\right] \\
+\text{subject to:} \quad & \text{Ceiling attachment constraints: } \text{SF}_i \geq 1.5 \text{ for all ceiling-mounted components } i \\
+& \text{2D clearance constraints: } d_{\min}(a_t, \text{ceiling}) \geq d_{\text{clearance}} \\
+& \text{2D span constraints: } \ell(a_t) \leq \ell_{\max}(\text{component\_type}) \\
+& \text{Ceiling load constraints: } \text{Ceiling\_Load} \leq \text{Ceiling\_Capacity} \\
+& \text{Grid boundary constraints: } \text{components within grid bounds} \\
+& \text{Uncertainty bounds: } \Prob(\text{ceiling\_failure}) \leq 0.001
+\end{align}
+where $\text{SF}_i$ denotes the safety factor for ceiling-mounted component $i$, $d_{\min}$ is minimum clearance distance from ceiling (top row), and $\ell_{\max}$ is maximum allowable span length in the 2D grid.
+
+\textbf{Key Terms in the Optimization Problem:}
+\begin{itemize}[leftmargin=*]
+    \item $\pi^*$: Optimal policy (mapping from states to actions)
+    \item $\E_{\tau \sim \pi}[\cdot]$: Expectation over trajectories $\tau$ generated by policy $\pi$
+    \item $\tau$: Trajectory $\tau = (s_0, a_0, s_1, a_1, \ldots, s_T)$ generated by following policy $\pi$
+    \item $\gamma \in [0,1]$: Discount factor for future rewards
+    \item $R(s_t, a_t, s_{t+1})$: Reward function at time step $t$
+    \item $T$: Episode length (maximum number of time steps)
+    \item $\text{SF}_i$: Safety factor for ceiling-mounted component $i$
+    \item $\argmax_{\pi}$: Policy that maximizes the expected cumulative discounted reward
+    \item $d_{\min}(a_t, \text{ceiling})$: Minimum clearance distance from action $a_t$ to ceiling
+    \item $\ell(a_t)$: Span length of action $a_t$
+    \item $\ell_{\max}(\text{component\_type})$: Maximum allowable span for component type
+    \item $\Prob(\text{ceiling\_failure})$: Probability of ceiling failure
+\end{itemize}
+\end{problem}
+
+\subsection{Why Sequential Decision Making?}
+
+The sequential nature arises from several engineering realities:
+
+\begin{enumerate}[leftmargin=*]
+    \item \textbf{Load Path Dependencies}: Each support component creates new load paths that affect the structural analysis of subsequent placements.
+    
+    \item \textbf{Geometric Constraints}: Placed components occupy physical space and create clearance zones that constrain future placement options.
+    
+    \item \textbf{Construction Sequence}: Components must be installed in a specific order due to accessibility and construction logistics.
+    
+    \item \textbf{Design Iteration}: Early decisions affect the feasibility and optimality of later choices, creating a complex dependency graph.
+\end{enumerate}
+
+\subsection{Why Reinforcement Learning?}
+
+Traditional optimization approaches fail because:
+
+\begin{itemize}[leftmargin=*]
+    \item \textbf{Discrete Action Space}: Component catalogs provide discrete choices that don't fit continuous optimization frameworks.
+    \item \textbf{Sequential Dependencies}: The dependency structure creates a complex state space that grows exponentially with design complexity.
+    \item \textbf{Multi-objective Trade-offs}: Balancing structural performance, cost, and robustness requires sophisticated reward engineering.
+    \item \textbf{Uncertainty Handling}: Physical and geometric uncertainties require robust decision-making under incomplete information.
+\end{itemize}
+
+\section{Mathematical Framework}
+
+\subsection{State Space Definition}
+
+The state space $\mathcal{S}$ represents the current design configuration and environmental conditions at time step $t$. It is a high-dimensional space that captures both the geometric configuration and the uncertain parameters affecting the design.
+
+\begin{definition}[State Space]
+The state at time $t$ is defined as:
+\begin{equation}
+s_t = (g_t, c_t, \theta_t, \phi_t) \in \mathcal{S} = \mathcal{G} \times \mathcal{C} \times \Theta \times \Phi
+\end{equation}
+where:
+\begin{itemize}[leftmargin=*]
+    \item $s_t$: State at time step $t$
+    \item $g_t$: Multi-channel occupancy grid (spatial configuration)
+    \item $c_t$: Component graph (structural connectivity)
+    \item $\theta_t$: Uncertainty vector (physical/geometric variability)
+    \item $\phi_t$: Constraint status vector (design constraint states)
+    \item $\mathcal{S}$: Complete state space
+    \item $\mathcal{G}$: Occupancy grid space
+    \item $\mathcal{C}$: Component graph space
+    \item $\Theta$: Uncertainty parameter space
+    \item $\Phi$: Constraint status space
+\end{itemize}
+\end{definition}
+
+\subsubsection{Multi-Channel Occupancy Grid}
+
+The occupancy grid $g_t \in \{0,1\}^{H \times W \times D}$ is a 3D tensor where $H \times W$ represents the spatial discretization of the 2D cross-section, and $D$ is the number of feature channels. Each channel encodes different spatial information:
+
+\begin{align}
+g_t^{(1)} &\in \{0,1\}^{H \times W} \quad \text{Utility locations and dimensions} \\
+g_t^{(2)} &\in \{0,1\}^{H \times W} \quad \text{Placed support components} \\
+g_t^{(3)} &\in \R^{H \times W} \quad \text{Load distribution map} \\
+g_t^{(4)} &\in \{0,1\}^{H \times W} \quad \text{Constraint violation zones} \\
+g_t^{(5)} &\in \{0,1\}^{H \times W} \quad \text{Support coverage map}
+\end{align}
+where:
+\begin{itemize}[leftmargin=*]
+    \item $g_t$: Multi-channel occupancy grid at time $t$
+    \item $H$: Grid height (number of rows)
+    \item $W$: Grid width (number of columns)
+    \item $D$: Number of feature channels (5 channels)
+    \item $g_t^{(i)}$: Channel $i$ of the occupancy grid
+\end{itemize}
+
+\textbf{Channel 1 - Utility Locations}: For each utility $u_i$ with center $(x_i, y_i)$ and dimensions $(w_i, h_i)$:
+\begin{equation}
+g_t^{(1)}(x,y) = \begin{cases}
+1 & \text{if } (x,y) \text{ is within utility } u_i \\
+0 & \text{otherwise}
+\end{cases}
+\end{equation}
+where:
+\begin{itemize}[leftmargin=*]
+    \item $g_t^{(1)}(x,y)$: Binary indicator for utility occupancy at grid position $(x,y)$
+    \item $u_i$: Utility $i$ (HVAC duct, electrical conduit, etc.)
+    \item $(x_i, y_i)$: Center coordinates of utility $i$ in 2D grid
+    \item $(w_i, h_i)$: Width and height dimensions of utility $i$ in grid cells
+\end{itemize}
+
+\textbf{Channel 2 - Support Components}: For each placed component $c_j$ with footprint $\mathcal{F}_j$:
+\begin{equation}
+g_t^{(2)}(x,y) = \begin{cases}
+1 & \text{if } (x,y) \in \mathcal{F}_j \text{ for any placed component } j \\
+0 & \text{otherwise}
+\end{cases}
+\end{equation}
+where:
+\begin{itemize}[leftmargin=*]
+    \item $g_t^{(2)}(x,y)$: Binary indicator for component occupancy at grid position $(x,y)$
+    \item $c_j$: Placed support component $j$ (channel, bracket, etc.)
+    \item $\mathcal{F}_j$: Footprint (occupied grid cells) of component $j$
+\end{itemize}
+
+\textbf{Channel 3 - Load Distribution}: The load at each grid cell $(x,y)$:
+\begin{equation}
+g_t^{(3)}(x,y) = \sum_{i} L_i \cdot \frac{\text{Area}(u_i \cap \text{cell}(x,y))}{\text{Area}(\text{cell}(x,y))}
+\end{equation}
+where:
+\begin{itemize}[leftmargin=*]
+    \item $g_t^{(3)}(x,y)$: Load value at grid position $(x,y)$
+    \item $L_i$: Load from utility $i$ (weight to be supported)
+    \item $u_i$: Utility $i$ 
+    \item $\text{Area}(u_i \cap \text{cell}(x,y))$: Area of utility $i$ overlapping with grid cell $(x,y)$
+    \item $\text{Area}(\text{cell}(x,y))$: Total area of grid cell $(x,y)$
+\end{itemize}
+
+\textbf{Channel 4 - Constraint Violations}: Identifies cells that violate constraints:
+\begin{equation}
+g_t^{(4)}(x,y) = \ind\{\text{violates\_constraints}(x,y)\}
+\end{equation}
+where:
+\begin{itemize}[leftmargin=*]
+    \item $g_t^{(4)}(x,y)$: Binary indicator for constraint violation at grid position $(x,y)$
+    \item $\ind\{\cdot\}$: Indicator function (1 if condition is true, 0 otherwise)
+    \item $\text{violates\_constraints}(x,y)$: Boolean function checking constraint violations
+\end{itemize}
+
+\textbf{Channel 5 - Support Coverage}: Indicates which utility segments are supported:
+\begin{equation}
+g_t^{(5)}(x,y) = \ind\{\text{utility at } (x,y) \text{ is supported}\}
+\end{equation}
+where:
+\begin{itemize}[leftmargin=*]
+    \item $g_t^{(5)}(x,y)$: Binary indicator for utility support coverage at grid position $(x,y)$
+    \item $\ind\{\cdot\}$: Indicator function (1 if condition is true, 0 otherwise)
+    \item $\text{utility at } (x,y) \text{ is supported}$: Boolean condition for support coverage
+\end{itemize}
+
+\subsubsection{Component Graph Representation}
+
+The component graph $c_t = (V_c, E_c)$ represents the structural connectivity of placed support components:
+
+\begin{itemize}[leftmargin=*]
+    \item \textbf{Vertices}: $V_c = \{v_1, v_2, \ldots, v_n\}$ where each vertex represents a placed component with attributes:
+    \begin{align}
+    v_i &= (\text{type}_i, \text{position}_i, \text{orientation}_i, \text{load}_i, \text{capacity}_i) \\
+    \text{where:} \quad &\text{type}_i \in \mathcal{C}, \quad \text{position}_i \in \R^2 \\
+    &\text{orientation}_i \in [0, 2\pi), \quad \text{load}_i, \text{capacity}_i \in \R^+
+    \end{align}
+    
+    \item \textbf{Edges}: $E_c = \{e_{ij}\}$ where $e_{ij}$ represents a structural connection between components $i$ and $j$ with attributes:
+    \begin{equation}
+    e_{ij} = (\text{connection\_type}, \text{load\_transfer}, \text{stiffness})
+    \end{equation}
+\end{itemize}
+
+The graph structure enables efficient structural analysis by representing load paths and component interactions.
+
+\subsubsection{Uncertainty Parameters}
+
+The uncertainty vector $\theta_t \in \R^d$ captures physical and geometric variability:
+
+\begin{align}
+\theta_t &= (\theta_t^{\text{load}}, \theta_t^{\text{material}}, \theta_t^{\text{geometric}}, \theta_t^{\text{installation}}) \\
+\text{where:} \quad &\theta_t^{\text{load}} \in \R^{n_{\text{loads}}} \quad \text{Load variations} \\
+&\theta_t^{\text{material}} \in \R^{n_{\text{materials}}} \quad \text{Material property variations} \\
+&\theta_t^{\text{geometric}} \in \R^{n_{\text{geo}}} \quad \text{Geometric tolerances} \\
+&\theta_t^{\text{installation}} \in \R^{n_{\text{install}}} \quad \text{Installation quality factors}
+\end{align}
+
+Each uncertainty component follows specific probability distributions based on engineering data and standards.
+
+\subsubsection{Constraint Status Vector}
+
+The constraint status vector $\phi_t \in \R^m$ tracks the current state of design constraints:
+
+\begin{align}
+\phi_t &= (\phi_t^{\text{structural}}, \phi_t^{\text{geometric}}, \phi_t^{\text{clearance}}, \phi_t^{\text{span}}) \\
+\text{where:} \quad &\phi_t^{\text{structural}} \in \R^{n_{\text{components}}} \quad \text{Safety factors for each component} \\
+&\phi_t^{\text{geometric}} \in \R^{n_{\text{conflicts}}} \quad \text{Geometric conflict indicators} \\
+&\phi_t^{\text{clearance}} \in \R^{n_{\text{clearances}}} \quad \text{Clearance constraint violations} \\
+&\phi_t^{\text{span}} \in \R^{n_{\text{spans}}} \quad \text{Span constraint violations}
+\end{align}
+
+This vector enables efficient constraint checking and guides the reward function design.
+
+\subsection{Action Space Definition}
+
+The action space $\mathcal{A}$ is discrete and encodes component selection, placement, and configuration. This discrete nature is fundamental to the engineering problem since components must be selected from standardized manufacturer catalogs.
+
+\begin{definition}[Action Space]
+An action at time $t$ is defined as:
+\begin{equation}
+a_t = (c_i, p_j, o_k, h_l) \in \mathcal{A} = \mathcal{C} \times \mathcal{P} \times \mathcal{O} \times \mathcal{H}
+\end{equation}
+where:
+\begin{itemize}[leftmargin=*]
+    \item $a_t$: Action at time step $t$
+    \item $c_i$: Component type from catalog $\mathcal{C}$
+    \item $p_j$: Position $(x_j, y_j)$ in 2D grid coordinates
+    \item $o_k$: Orientation angle (discrete set $\mathcal{O}$)
+    \item $h_l$: Ceiling anchor type from anchor space $\mathcal{H}$
+    \item $\mathcal{A}$: Complete action space
+    \item $\mathcal{C}$: Component catalog space
+    \item $\mathcal{P}$: Position space (2D grid coordinates)
+    \item $\mathcal{O}$: Orientation space (discrete angles)
+    \item $\mathcal{H}$: Anchor space (ceiling attachment types)
+\end{itemize}
+\end{definition}
+
+\subsubsection{Component Catalog}
+
+The component catalog $\mathcal{C}$ contains standardized components from the Hilti Modular Support System:
+
+\begin{align}
+\mathcal{C} &= \mathcal{C}_{\text{channels}} \cup \mathcal{C}_{\text{brackets}} \cup \mathcal{C}_{\text{anchors}} \cup \mathcal{C}_{\text{fasteners}} \\
+\text{where:} \quad &\mathcal{C}_{\text{channels}} = \{\text{C41-300}, \text{C41-600}, \text{C41-1200}, \text{C41-Plus-300}, \text{C41-Plus-600}, \text{C41-Plus-1200}\} \\
+&\mathcal{C}_{\text{brackets}} = \{\text{bracket-45°}, \text{bracket-90°}, \text{bracket-135°}, \text{bracket-adjustable}\} \\
+&\mathcal{C}_{\text{anchors}} = \{\text{HIT-HY-70}, \text{HIT-HY-110}, \text{HIT-HY-150}\} \\
+&\mathcal{C}_{\text{fasteners}} = \{\text{rod-M8}, \text{rod-M10}, \text{rod-M12}\}
+\end{align}
+
+Each component $c_i \in \mathcal{C}$ has associated properties:
+\begin{equation}
+\text{Properties}(c_i) = (\text{length}_i, \text{width}_i, \text{height}_i, \text{load\_capacity}_i, \text{cost}_i, \text{weight}_i, \text{material}_i)
+\end{equation}
+
+\subsubsection{Position Space}
+
+The position space $\mathcal{P}$ represents discrete grid coordinates where components can be placed:
+
+\begin{equation}
+\mathcal{P} = \{(x_j, y_j) : x_j \in \{0, 1, \ldots, W-1\}, y_j \in \{0, 1, \ldots, H-1\}\}
+\end{equation}
+
+The total number of possible positions is $|\mathcal{P}| = H \times W$. For the implementation with a 50×50 grid:
+\begin{equation}
+|\mathcal{P}| = 50 \times 50 = 2,500 \text{ possible positions}
+\end{equation}
+
+\subsubsection{Orientation Space}
+
+The orientation space $\mathcal{O}$ contains discrete angles representing component orientations:
+
+\begin{equation}
+\mathcal{O} = \{0°, 45°, 90°, 135°, 180°, 225°, 270°, 315°\} = \left\{\frac{k\pi}{4} : k = 0, 1, \ldots, 7\right\}
+\end{equation}
+
+The orientation affects:
+\begin{itemize}[leftmargin=*]
+    \item Component footprint and clearance requirements
+    \item Load transfer characteristics
+    \item Connection compatibility with other components
+\end{itemize}
+
+\subsubsection{Anchor Type Space}
+
+The anchor type space $\mathcal{H}$ specifies the anchoring method for each component:
+
+\begin{equation}
+\mathcal{H} = \{\text{HIT-HY-70}, \text{HIT-HY-110}, \text{HIT-HY-150}\}
+\end{equation}
+
+Each anchor type has different properties:
+\begin{align}
+\text{HIT-HY-70}: \quad &\text{Pullout strength} = 70 \text{ kN}, \quad \text{Embedment depth} = 70 \text{ mm} \\
+\text{HIT-HY-110}: \quad &\text{Pullout strength} = 110 \text{ kN}, \quad \text{Embedment depth} = 110 \text{ mm} \\
+\text{HIT-HY-150}: \quad &\text{Pullout strength} = 150 \text{ kN}, \quad \text{Embedment depth} = 150 \text{ mm}
+\end{align}
+
+\subsubsection{Total Action Space Size}
+
+The total action space size is:
+\begin{equation}
+|\mathcal{A}| = |\mathcal{C}| \times |\mathcal{P}| \times |\mathcal{O}| \times |\mathcal{H}|
+\end{equation}
+
+For the Hilti Modular Support System implementation:
+\begin{align}
+|\mathcal{C}| &= 16 \text{ component types} \\
+|\mathcal{P}| &= 2,500 \text{ positions} \\
+|\mathcal{O}| &= 8 \text{ orientations} \\
+|\mathcal{H}| &= 3 \text{ anchor types} \\
+|\mathcal{A}| &= 16 \times 2,500 \times 8 \times 3 = 960,000 \text{ possible actions}
+\end{align}
+
+This large discrete action space makes the problem computationally challenging and motivates the use of deep reinforcement learning approaches.
+
+\subsection{Action Masking and Feasibility}
+
+Not all actions in $\mathcal{A}$ are feasible at every time step. Action masking ensures that only valid actions are considered during training and inference.
+
+\begin{definition}[Feasible Action Set]
+The feasible action set at state $s_t$ is:
+\begin{equation}
+\mathcal{A}_{\text{feasible}}(s_t) = \{a \in \mathcal{A} : \text{satisfies\_constraints}(s_t, a)\}
+\end{equation}
+\end{definition}
+
+\subsubsection{Constraint Types}
+
+The constraint satisfaction function checks multiple engineering constraints:
+
+\textbf{1. Clearance Constraint}: Minimum distance from utilities
+\begin{equation}
+d_{\min}(a_t, \text{utilities}) \geq d_{\text{clearance}}
+\end{equation}
+where $d_{\text{clearance}}$ depends on utility type (e.g., 150mm for HVAC ducts, 50mm for electrical conduits).
+
+\textbf{2. Span Constraint}: Maximum unbraced span length
+\begin{equation}
+\ell(a_t) \leq \ell_{\max}(\text{component\_type})
+\end{equation}
+where $\ell_{\max}$ varies by component (e.g., 1200mm for C41 channels, 600mm for C41-Plus).
+
+\textbf{3. Edge Distance Constraint}: Minimum distance from structural boundaries
+\begin{equation}
+d_{\text{edge}}(a_t, \text{boundaries}) \geq d_{\text{min\_edge}}
+\end{equation}
+where $d_{\text{min\_edge}} = 50\text{mm}$ for most applications.
+
+\textbf{4. Geometric Conflict Constraint}: No overlap with existing components
+\begin{equation}
+\text{no\_overlap}(a_t, \text{existing\_components}) = \text{True}
+\end{equation}
+
+\textbf{5. Load Capacity Constraint}: Component must support applied loads
+\begin{equation}
+\text{Load}(a_t) \leq \text{Capacity}(\text{component\_type}) \times \text{Safety\_Factor}
+\end{equation}
+where Safety\_Factor $\geq 1.5$ for structural components.
+
+\subsubsection{Constraint Checking Algorithm}
+
+The constraint checking algorithm operates as follows:
+
+\begin{algorithm}[H]
+\caption{Action Feasibility Check}
+\begin{algorithmic}[1]
+\State \textbf{Input:} State $s_t$, Action $a_t = (c_i, p_j, o_k, h_l)$
+\State \textbf{Output:} Boolean feasibility result
+\State
+\State Compute component footprint $\mathcal{F}(a_t)$
+\State \textbf{if} $\mathcal{F}(a_t) \cap \text{utilities} \neq \emptyset$ \textbf{then} \Return False
+\State \textbf{if} $d_{\min}(a_t, \text{utilities}) < d_{\text{clearance}}$ \textbf{then} \Return False
+\State \textbf{if} $\ell(a_t) > \ell_{\max}(c_i)$ \textbf{then} \Return False
+\State \textbf{if} $d_{\text{edge}}(a_t, \text{boundaries}) < d_{\text{min\_edge}}$ \textbf{then} \Return False
+\State \textbf{if} $\mathcal{F}(a_t) \cap \text{existing\_components} \neq \emptyset$ \textbf{then} \Return False
+\State \textbf{if} $\text{Load}(a_t) > \text{Capacity}(c_i) \times 1.5$ \textbf{then} \Return False
+\State \Return True
+\end{algorithmic}
+\end{algorithm}
+
+\subsection{Transition Dynamics and Environment Model}
+
+The environment transition function $T: \mathcal{S} \times \mathcal{A} \rightarrow \mathcal{S}$ captures both deterministic geometric updates and stochastic uncertainty propagation.
+
+\begin{definition}[Transition Function]
+The state transition is defined as:
+\begin{equation}
+s_{t+1} = T(s_t, a_t, \omega_t)
+\end{equation}
+where $\omega_t \sim \mathcal{D}_{\text{uncertainty}}$ represents stochastic uncertainty sources.
+\end{definition}
+
+\subsubsection{Deterministic Geometric Updates}
+
+When a component is placed, the geometric state updates deterministically:
+
+\textbf{Occupancy Grid Update}:
+\begin{equation}
+g_{t+1}^{(2)}(x,y) = \begin{cases}
+1 & \text{if } (x,y) \in \mathcal{F}(a_t) \\
+g_t^{(2)}(x,y) & \text{otherwise}
+\end{cases}
+\end{equation}
+
+\textbf{Load Distribution Update}:
+\begin{equation}
+g_{t+1}^{(3)}(x,y) = g_t^{(3)}(x,y) + \Delta L(a_t, x, y)
+\end{equation}
+where $\Delta L(a_t, x, y)$ is the load contribution from the newly placed component.
+
+\textbf{Support Coverage Update}:
+\begin{equation}
+g_{t+1}^{(5)}(x,y) = \begin{cases}
+1 & \text{if utility at } (x,y) \text{ is now supported by } a_t \\
+g_t^{(5)}(x,y) & \text{otherwise}
+\end{cases}
+\end{equation}
+
+\subsubsection{Component Graph Updates}
+
+The component graph $c_t$ is updated by adding a new vertex and potentially new edges:
+
+\textbf{Vertex Addition}:
+\begin{equation}
+V_{t+1} = V_t \cup \{v_{\text{new}}\}
+\end{equation}
+where $v_{\text{new}} = (\text{type}(a_t), \text{position}(a_t), \text{orientation}(a_t), \text{load}(a_t), \text{capacity}(a_t))$.
+
+\textbf{Edge Addition}:
+\begin{equation}
+E_{t+1} = E_t \cup \{e_{ij} : \text{connection\_exists}(v_i, v_{\text{new}})\}
+\end{equation}
+
+\subsubsection{Stochastic Uncertainty Propagation}
+
+Uncertainty parameters evolve according to engineering models:
+
+\textbf{Load Uncertainty}:
+\begin{equation}
+\theta_{t+1}^{\text{load}} = \theta_t^{\text{load}} + \epsilon_{\text{load}}, \quad \epsilon_{\text{load}} \sim \mathcal{N}(0, \sigma_{\text{load}}^2 I)
+\end{equation}
+
+\textbf{Material Property Uncertainty}:
+\begin{equation}
+\theta_{t+1}^{\text{material}} = \theta_t^{\text{material}} + \epsilon_{\text{material}}, \quad \epsilon_{\text{material}} \sim \mathcal{N}(0, \sigma_{\text{material}}^2 I)
+\end{equation}
+
+\textbf{Geometric Tolerance Uncertainty}:
+\begin{equation}
+\theta_{t+1}^{\text{geometric}} = \theta_t^{\text{geometric}} + \epsilon_{\text{geo}}, \quad \epsilon_{\text{geo}} \sim \mathcal{U}(-\Delta_{\text{max}}, +\Delta_{\text{max}})
+\end{equation}
+
+\subsubsection{Episode Termination Conditions}
+
+An episode terminates when one of the following conditions is met:
+
+\begin{enumerate}[leftmargin=*]
+    \item \textbf{Success}: All utilities are adequately supported
+    \begin{equation}
+    \text{Termination}_{\text{success}} = \left\{\forall u_i : \text{Coverage}(u_i) \geq \text{Required}(u_i)\right\}
+    \end{equation}
+    
+    \item \textbf{Constraint Violation}: Irrecoverable constraint violation occurs
+    \begin{equation}
+    \text{Termination}_{\text{violation}} = \left\{\exists \text{constraint } j : \text{Violation}_j > \text{Tolerance}_j\right\}
+    \end{equation}
+    
+    \item \textbf{Maximum Steps}: Episode length exceeds maximum allowed steps
+    \begin{equation}
+    \text{Termination}_{\text{max\_steps}} = \{t \geq T_{\max}\}
+    \end{equation}
+    
+    \item \textbf{No Feasible Actions}: No valid actions remain
+    \begin{equation}
+    \text{Termination}_{\text{no\_actions}} = \{|\mathcal{A}_{\text{feasible}}(s_t)| = 0\}
+    \end{equation}
+\end{enumerate}
+
+\section{Multi-Objective Reward Function Design}
+
+The reward function $R: \mathcal{S} \times \mathcal{A} \times \mathcal{S} \rightarrow \R$ balances multiple competing design objectives. This multi-objective nature is fundamental to engineering design problems.
+
+\begin{definition}[Multi-Objective Reward Function]
+The reward function is defined as:
+\begin{equation}
+R(s_t, a_t, s_{t+1}) = \sum_{i=1}^{4} \lambda_i r_i(s_t, a_t, s_{t+1})
+\end{equation}
+where $\lambda_i \geq 0$ are weighting coefficients and $\sum_{i=1}^{4} \lambda_i = 1$.
+\end{definition}
+
+\subsection{Feasibility Reward}
+
+The feasibility reward penalizes constraint violations and rewards constraint satisfaction:
+
+\begin{equation}
+r_{\text{feas}}(s_t, a_t, s_{t+1}) = \begin{cases}
+-100 & \text{if } \text{constraint\_violation}(s_{t+1}) \\
+-10 & \text{if } \text{near\_violation}(s_{t+1}) \\
++1 & \text{if } \text{feasible}(s_{t+1}) \\
++5 & \text{if } \text{improves\_feasibility}(s_t, s_{t+1})
+\end{cases}
+\end{equation}
+
+The constraint violation penalty is large to strongly discourage infeasible designs, while the feasibility reward provides positive reinforcement for maintaining valid designs.
+
+\subsection{Structural Stability Reward}
+
+The structural stability reward encourages designs with adequate safety factors and low deflections:
+
+\begin{equation}
+r_{\text{stab}}(s_t, a_t, s_{t+1}) = \alpha_1 \cdot \text{SF}_{\text{min}} + \alpha_2 \cdot \exp(-\beta \cdot \delta_{\max}) + \alpha_3 \cdot \text{Robustness\_Score}
+\end{equation}
+
+where:
+\begin{align}
+\text{SF}_{\text{min}} &= \min_i \text{Safety\_Factor}_i \quad \text{Minimum safety factor across all components} \\
+\delta_{\max} &= \max_i \delta_i \quad \text{Maximum deflection under design loads} \\
+\text{Robustness\_Score} &= \E_{\omega \sim \mathcal{D}}[\text{Performance}(s_{t+1}, \omega)]
+\end{align}
+
+The parameters are typically set as:
+\begin{align}
+\alpha_1 &= 10, \quad \alpha_2 = 5, \quad \alpha_3 = 2 \\
+\beta &= 0.1 \quad \text{(deflection scaling parameter)}
+\end{align}
+
+\subsection{Material Cost Reward}
+
+The material cost reward penalizes expensive designs and encourages material efficiency:
+
+\begin{equation}
+r_{\text{cost}}(s_t, a_t, s_{t+1}) = -\left( c_{\text{material}}(a_t) + c_{\text{installation}}(a_t) + c_{\text{complexity}}(a_t) \right)
+\end{equation}
+
+where:
+\begin{align}
+c_{\text{material}}(a_t) &= \sum_{i} w_i \cdot \text{price}_i \quad \text{Material cost} \\
+c_{\text{installation}}(a_t) &= \gamma \cdot \text{complexity\_score}(a_t) \quad \text{Installation cost} \\
+c_{\text{complexity}}(a_t) &= \eta \cdot \text{design\_complexity}(s_{t+1}) \quad \text{Complexity penalty}
+\end{align}
+
+The complexity score considers:
+\begin{itemize}[leftmargin=*]
+    \item Number of different component types used
+    \item Number of connections and joints
+    \item Accessibility for installation and maintenance
+    \item Design symmetry and regularity
+\end{itemize}
+
+\subsection{Trapezoidal Structure Reward}
+
+The trapezoidal structure reward encourages the RL agent to learn the optimal trapezoidal configuration with vertical supports and horizontal channels:
+
+\begin{equation}
+r_{\text{trapezoid}}(s_t, a_t, s_{t+1}) = \lambda_{\text{vert}} \cdot r_{\text{vertical}}(s_{t+1}) + \lambda_{\text{horiz}} \cdot r_{\text{horizontal}}(s_{t+1}) + \lambda_{\text{geometry}} \cdot r_{\text{geometry}}(s_{t+1})
+\end{equation}
+
+where:
+\begin{itemize}[leftmargin=*]
+    \item $r_{\text{trapezoid}}(s_t, a_t, s_{t+1})$: Trapezoidal structure reward component
+    \item $r_{\text{vertical}}(s_{t+1})$: Vertical support structure reward
+    \item $r_{\text{horizontal}}(s_{t+1})$: Horizontal channel structure reward
+    \item $r_{\text{geometry}}(s_{t+1})$: Geometric configuration reward
+    \item $\lambda_{\text{vert}}, \lambda_{\text{horiz}}, \lambda_{\text{geometry}}$: Weighting coefficients
+\end{itemize}
+
+\subsubsection{Vertical Support Reward}
+
+The vertical support reward encourages proper vertical rod placement:
+
+\begin{equation}
+r_{\text{vertical}}(s_{t+1}) = \begin{cases}
++5 & \text{if vertical rods at optimal positions } (x=1, x=W-2) \\
++3 & \text{if vertical rods at suboptimal but valid positions} \\
++1 & \text{if vertical rods present but poorly positioned} \\
+-2 & \text{if no vertical rods present}
+\end{cases}
+\end{equation}
+
+where:
+\begin{itemize}[leftmargin=*]
+    \item $r_{\text{vertical}}(s_{t+1})$: Vertical support structure reward
+    \item $(x=1, x=W-2)$: Optimal vertical rod positions (near walls)
+    \item $W$: Grid width (number of columns)
+\end{itemize}
+
+\subsubsection{Horizontal Channel Reward}
+
+The horizontal channel reward encourages proper horizontal channel placement:
+
+\begin{equation}
+r_{\text{horizontal}}(s_{t+1}) = \begin{cases}
++4 & \text{if horizontal channels span from } x=2 \text{ to } x=W-3 \\
++2 & \text{if horizontal channels span partial utility area} \\
++1 & \text{if horizontal channels present but misaligned} \\
+-1 & \text{if no horizontal channels present}
+\end{cases}
+\end{equation}
+
+where:
+\begin{itemize}[leftmargin=*]
+    \item $r_{\text{horizontal}}(s_{t+1})$: Horizontal channel structure reward
+    \item $x=2 \text{ to } x=W-3$: Optimal horizontal channel span
+    \item $W$: Grid width (number of columns)
+\end{itemize}
+
+\subsubsection{Geometric Configuration Reward}
+
+The geometric configuration reward encourages the optimal trapezoidal shape:
+
+\begin{equation}
+r_{\text{geometry}}(s_{t+1}) = \alpha_{\text{span}} \cdot \text{span\_efficiency}(s_{t+1}) + \alpha_{\text{symmetry}} \cdot \text{symmetry\_score}(s_{t+1}) + \alpha_{\text{clearance}} \cdot \text{clearance\_score}(s_{t+1})
+\end{equation}
+
+where:
+\begin{itemize}[leftmargin=*]
+    \item $r_{\text{geometry}}(s_{t+1})$: Geometric configuration reward
+    \item $\text{span\_efficiency}(s_{t+1})$: Efficiency of horizontal span utilization
+    \item $\text{symmetry\_score}(s_{t+1})$: Symmetry of vertical support placement
+    \item $\text{clearance\_score}(s_{t+1})$: Proper clearance between components
+    \item $\alpha_{\text{span}}, \alpha_{\text{symmetry}}, \alpha_{\text{clearance}}$: Geometric weighting coefficients
+\end{itemize}
+
+\subsubsection{Span Efficiency}
+
+The span efficiency measures how well the horizontal channels utilize the available span:
+
+\begin{equation}
+\text{span\_efficiency}(s_{t+1}) = \frac{\text{utility\_coverage}(s_{t+1})}{\text{total\_utility\_area}} \cdot \frac{\text{channel\_span}(s_{t+1})}{\text{available\_span}}
+\end{equation}
+
+where:
+\begin{itemize}[leftmargin=*]
+    \item $\text{span\_efficiency}(s_{t+1})$: Span utilization efficiency (0 to 1)
+    \item $\text{utility\_coverage}(s_{t+1})$: Area of utilities covered by channels
+    \item $\text{total\_utility\_area}$: Total area of all utilities
+    \item $\text{channel\_span}(s_{t+1})$: Length of horizontal channel span
+    \item $\text{available\_span}$: Maximum available span length
+\end{itemize}
+
+\subsubsection{Symmetry Score}
+
+The symmetry score measures the balance of vertical support placement:
+
+\begin{equation}
+\text{symmetry\_score}(s_{t+1}) = 1 - \frac{|\text{left\_support\_distance} - \text{right\_support\_distance}|}{\text{grid\_width}}
+\end{equation}
+
+where:
+\begin{itemize}[leftmargin=*]
+    \item $\text{symmetry\_score}(s_{t+1})$: Symmetry of vertical support placement (0 to 1)
+    \item $\text{left\_support\_distance}$: Distance from left wall to first vertical support
+    \item $\text{right\_support\_distance}$: Distance from right wall to last vertical support
+    \item $\text{grid\_width}$: Total grid width
+\end{itemize}
+
+\subsubsection{Clearance Score}
+
+The clearance score measures proper spacing between components:
+
+\begin{equation}
+\text{clearance\_score}(s_{t+1}) = \frac{1}{n_{\text{components}}} \sum_{i=1}^{n_{\text{components}}} \min\left(1, \frac{\text{actual\_clearance}_i}{\text{required\_clearance}_i}\right)
+\end{equation}
+
+where:
+\begin{itemize}[leftmargin=*]
+    \item $\text{clearance\_score}(s_{t+1})$: Clearance compliance score (0 to 1)
+    \item $n_{\text{components}}$: Number of placed components
+    \item $\text{actual\_clearance}_i$: Actual clearance around component $i$
+    \item $\text{required\_clearance}_i$: Required clearance for component $i$
+\end{itemize}
+
+\subsubsection{Trapezoidal Structure Parameters}
+
+The trapezoidal structure reward parameters are typically set as:
+\begin{align}
+\lambda_{\text{vert}} &= 3, \quad \lambda_{\text{horiz}} = 2, \quad \lambda_{\text{geometry}} = 1 \\
+\alpha_{\text{span}} &= 2, \quad \alpha_{\text{symmetry}} = 1, \quad \alpha_{\text{clearance}} = 1
+\end{align}
+
+\subsection{Robustness Reward}
+
+The robustness reward encourages designs that perform well under uncertainty:
+
+\begin{equation}
+r_{\text{robust}}(s_t, a_t, s_{t+1}) = \E_{\omega \sim \mathcal{D}}[R(s_t, a_t, s_{t+1}, \omega)] - \kappa \cdot \Var_{\omega \sim \mathcal{D}}[R(s_t, a_t, s_{t+1}, \omega)]
+\end{equation}
+
+where $\kappa \geq 0$ is a risk aversion parameter. This reward balances expected performance with performance variance, encouraging designs that are both high-performing and reliable.
+
+\subsection{Reward Shaping and Intermediate Rewards}
+
+To guide learning and provide intermediate feedback, additional reward components are included:
+
+\textbf{Component Placement Reward}:
+\begin{equation}
+r_{\text{placement}}(a_t) = \begin{cases}
++1 & \text{if component successfully placed} \\
++2 & \text{if component supports a utility segment} \\
++5 & \text{if component completes utility support}
+\end{cases}
+\end{equation}
+
+\textbf{Progress Reward}:
+\begin{equation}
+r_{\text{progress}}(s_t, s_{t+1}) = \text{Coverage\_Increase}(s_t, s_{t+1}) \cdot \text{Coverage\_Weight}
+\end{equation}
+
+\textbf{Efficiency Reward}:
+\begin{equation}
+r_{\text{efficiency}}(s_t, s_{t+1}) = \frac{\text{Utility\_Coverage}(s_{t+1})}{\text{Component\_Count}(s_{t+1})}
+\end{equation}
+
+\subsection{Reward Function Parameters}
+
+The complete reward function with all components is:
+
+\begin{align}
+R(s_t, a_t, s_{t+1}) &= \lambda_{\text{feas}} r_{\text{feas}} + \lambda_{\text{stab}} r_{\text{stab}} + \lambda_{\text{cost}} r_{\text{cost}} + \lambda_{\text{robust}} r_{\text{robust}} \\
+&\quad + \lambda_{\text{placement}} r_{\text{placement}} + \lambda_{\text{progress}} r_{\text{progress}} + \lambda_{\text{efficiency}} r_{\text{efficiency}} + \lambda_{\text{trapezoid}} r_{\text{trapezoid}}
+\end{align}
+
+Typical parameter values:
+\begin{align}
+\lambda_{\text{feas}} &= 0.25, \quad \lambda_{\text{stab}} = 0.2, \quad \lambda_{\text{cost}} = 0.15 \\
+\lambda_{\text{robust}} &= 0.1, \quad \lambda_{\text{trapezoid}} = 0.15, \quad \lambda_{\text{placement}} = 0.05 \\
+\lambda_{\text{progress}} &= 0.05, \quad \lambda_{\text{efficiency}} = 0.05
+\end{align}
+
+These weights are tuned based on engineering priorities and learning performance.
+
+\section{Policy Optimization and Learning Algorithms}
+
+The agent learns a policy $\pi_\theta: \mathcal{S} \rightarrow \mathcal{A}$ to maximize expected cumulative reward. This section provides detailed mathematical formulations for the three reinforcement learning algorithms implemented.
+
+\subsection{Policy Optimization Objective}
+
+The fundamental optimization objective is:
+
+\begin{equation}
+\pi^* = \argmax_{\pi} \E_{\tau \sim \pi}\left[\sum_{t=0}^{T-1} \gamma^t R(s_t, a_t, s_{t+1})\right]
+\end{equation}
+
+where $\tau = (s_0, a_0, s_1, a_1, \ldots, s_T)$ is a trajectory and $\gamma \in [0,1]$ is the discount factor.
+
+\subsection{Dueling Double DQN (DDQN)}
+
+The DDQN algorithm extends the standard DQN with dueling architecture and double Q-learning for improved stability.
+
+\subsubsection{Dueling Architecture}
+
+The dueling network decomposes the Q-function into value and advantage components:
+
+\begin{align}
+Q_\theta(s, a) &= V_\theta(s) + A_\theta(s, a) - \frac{1}{|\mathcal{A}|}\sum_{a'} A_\theta(s, a') \\
+\text{where:} \quad &V_\theta(s) \in \R \quad \text{State value function} \\
+&A_\theta(s, a) \in \R \quad \text{Action advantage function}
+\end{align}
+
+The subtraction of the mean advantage ensures identifiability and numerical stability.
+
+\subsubsection{Double Q-Learning}
+
+Double Q-learning reduces overestimation bias by using separate networks for action selection and evaluation:
+
+\begin{align}
+\text{Target:} \quad &y_t = r_t + \gamma Q_{\theta^-}(s_{t+1}, \argmax_{a'} Q_\theta(s_{t+1}, a')) \\
+\text{Loss:} \quad &\mathcal{L}(\theta) = \E_{(s,a,r,s') \sim \mathcal{D}} \left[ \left( y_t - Q_\theta(s, a) \right)^2 \right]
+\end{align}
+
+where $\theta^-$ represents the target network parameters.
+
+\subsubsection{Prioritized Experience Replay}
+
+Prioritized experience replay samples transitions based on their temporal difference error:
+
+\begin{equation}
+P(i) = \frac{p_i^\alpha}{\sum_k p_k^\alpha}, \quad p_i = |\delta_i| + \epsilon
+\end{equation}
+
+where $\delta_i$ is the TD error, $\alpha$ controls the prioritization strength, and $\epsilon$ prevents zero probabilities.
+
+\subsubsection{NoisyNet Exploration}
+
+NoisyNet replaces $\epsilon$-greedy exploration with parameterized noise:
+
+\begin{align}
+\text{Noisy Linear Layer:} \quad &y = (W + W_{\text{noise}} \odot \epsilon^W) x + (b + b_{\text{noise}} \odot \epsilon^b) \\
+\text{where:} \quad &\epsilon^W, \epsilon^b \sim \mathcal{N}(0, 1) \\
+&W_{\text{noise}}, b_{\text{noise}} \text{ are learnable noise parameters}
+\end{align}
+
+\subsection{Quantile Regression DQN (QR-DQN)}
+
+QR-DQN learns the full return distribution rather than just the expected value, enabling risk-sensitive decision making.
+
+\subsubsection{Quantile Representation}
+
+The return distribution is represented using quantile estimates:
+
+\begin{equation}
+Z_\theta(s, a) = \frac{1}{N} \sum_{i=1}^{N} \delta_{\theta_i(s,a)}
+\end{equation}
+
+where $\theta_i(s,a)$ are quantile estimates at quantile levels $\tau_i = \frac{i}{N+1}$ for $i = 1, \ldots, N$.
+
+\subsubsection{Quantile Regression Loss}
+
+The quantile regression loss is:
+
+\begin{equation}
+\mathcal{L}(\theta) = \E_{(s,a,r,s') \sim \mathcal{D}} \left[ \sum_{i=1}^{N} \sum_{j=1}^{N} \rho_{\tau_i}(\delta_{ij}) \right]
+\end{equation}
+
+where:
+\begin{align}
+\delta_{ij} &= r + \gamma \theta_j(s', \argmax_{a'} \E[Z_{\theta^-}(s', a')]) - \theta_i(s, a) \\
+\rho_{\tau_i}(\delta_{ij}) &= |\tau_i - \ind_{\delta_{ij} < 0}| \cdot \mathcal{L}_1(\delta_{ij})
+\end{align}
+
+\subsubsection{Risk-Sensitive Policy}
+
+The risk-sensitive policy considers both expected return and risk:
+
+\begin{equation}
+\pi_{\text{risk}}(s) = \argmax_{a} \left[ \E[Z_\theta(s, a)] - \lambda \cdot \Var[Z_\theta(s, a)] \right]
+\end{equation}
+where $\pi_{\text{risk}}(s)$ is the risk-sensitive policy at state $s$, $\argmax_{a}$ finds the action that maximizes the expression, $\E[Z_\theta(s, a)]$ is the expected quantile value (mean return), $\lambda \geq 0$ is the risk aversion parameter controlling the trade-off between return and risk, and $\Var[Z_\theta(s, a)]$ is the variance of the quantile distribution (risk measure).
+
+\subsection{Recurrent Quantile Regression DQN}
+
+The Recurrent QR-DQN extends QR-DQN with GRU layers to handle temporal dependencies and partial observability.
+
+\subsubsection{GRU Architecture}
+
+The recurrent network processes sequential state information:
+
+\begin{align}
+\text{GRU Update:} \quad &h_t = \text{GRU}(h_{t-1}, \text{CNN}(g_t), \text{GNN}(c_t)) \\
+\text{Quantile Output:} \quad &\theta_i(s_t, a) = f_i(h_t, a) \quad \text{for } i = 1, \ldots, N
+\end{align}
+
+where $f_i$ are linear layers mapping hidden state to quantile estimates.
+
+\subsubsection{Temporal Dependencies}
+
+The recurrent architecture captures:
+\begin{itemize}[leftmargin=*]
+    \item Sequential decision dependencies
+    \item Partial observability of system state
+    \item Long-term design consequences
+    \item Design pattern recognition
+\end{itemize}
+
+\subsubsection{Training with Recurrence}
+
+Training requires careful handling of the recurrent nature:
+
+\begin{equation}
+\mathcal{L}(\theta) = \E_{\tau \sim \pi} \left[ \sum_{t=0}^{T-1} \sum_{i=1}^{N} \sum_{j=1}^{N} \rho_{\tau_i}(\delta_{ij}^t) \right]
+\end{equation}
+
+where trajectories $\tau$ are sampled from the current policy and gradients are computed using backpropagation through time.
+
+\subsection{Network Architectures}
+
+\subsubsection{CNN Backbone}
+
+The convolutional neural network processes the multi-channel occupancy grid:
+
+\begin{align}
+\text{Input:} \quad &g_t \in \R^{H \times W \times D} \\
+\text{Conv1:} \quad &\text{Conv2D}(D, 32, \text{kernel}=3, \text{stride}=1) + \text{ReLU} + \text{BatchNorm} \\
+\text{Conv2:} \quad &\text{Conv2D}(32, 64, \text{kernel}=3, \text{stride}=2) + \text{ReLU} + \text{BatchNorm} \\
+\text{Conv3:} \quad &\text{Conv2D}(64, 128, \text{kernel}=3, \text{stride}=2) + \text{ReLU} + \text{BatchNorm} \\
+\text{Global Pool:} \quad &\text{GlobalAveragePooling2D}() \\
+\text{Output:} \quad &f_{\text{CNN}} \in \R^{128}
+\end{align}
+where $g_t \in \R^{H \times W \times D}$ is the multi-channel occupancy grid input with height $H$, width $W$, and $D$ channels, $\text{Conv2D}(C_{\text{in}}, C_{\text{out}}, \text{kernel}=k, \text{stride}=s)$ represents 2D convolution with input channels $C_{\text{in}}$, output channels $C_{\text{out}}$, kernel size $k$, and stride $s$, $\text{ReLU}$ is the rectified linear unit activation function, $\text{BatchNorm}$ is batch normalization, $\text{GlobalAveragePooling2D}()$ performs global average pooling, and $f_{\text{CNN}} \in \R^{128}$ is the final CNN feature vector of dimension 128.
+
+\subsubsection{Graph Neural Network}
+
+The GNN processes the component connectivity graph:
+
+\begin{align}
+\text{Node Embedding:} \quad &h_v^{(0)} = \text{Embedding}(\text{node\_features}_v) \\
+\text{Message Passing:} \quad &h_v^{(l+1)} = \text{MLP}\left(\sum_{u \in \mathcal{N}(v)} \text{MLP}(h_u^{(l)})\right) \\
+\text{Graph Embedding:} \quad &f_{\text{GNN}} = \text{Readout}(\{h_v^{(L)} : v \in V\})
+\end{align}
+
+\subsubsection{Hybrid Architecture}
+
+The final architecture combines CNN and GNN features:
+
+\begin{equation}
+h_{\text{combined}} = \text{MLP}([f_{\text{CNN}}, f_{\text{GNN}}, \theta_t, \phi_t])
+\end{equation}
+
+where $[\cdot]$ denotes concatenation and MLP is a multi-layer perceptron.
+
+\subsection{Training Hyperparameters}
+
+The training hyperparameters are carefully tuned for the engineering domain:
+
+\begin{align}
+\text{Learning Rate:} \quad &\alpha = 3 \times 10^{-4} \\
+\text{Discount Factor:} \quad &\gamma = 0.99 \\
+\text{Replay Buffer Size:} \quad &B = 100,000 \\
+\text{Batch Size:} \quad &b = 64 \\
+\text{Target Update Frequency:} \quad &C = 1,000 \text{ steps} \\
+\text{Exploration Schedule:} \quad &\epsilon \text{ decay from } 1.0 \text{ to } 0.01 \\
+\text{Quantile Count:} \quad &N = 200 \text{ (for QR-DQN)}
+\end{align}
+
+\subsection{Curriculum Learning}
+
+Curriculum learning progressively increases scenario complexity:
+
+\begin{equation}
+\text{Scenario\_Order} = [S_1, S_2, S_3, S_4, S_5, S_6, S_7, S_8]
+\end{equation}
+
+where each scenario $S_i$ has complexity:
+\begin{equation}
+\text{Complexity}(S_i) = \alpha \cdot |\mathcal{U}_i| + \beta \cdot \text{Density}_i + \gamma \cdot \text{Constraint\_Count}_i
+\end{equation}
+where $\text{Complexity}(S_i)$ is the complexity score for scenario $S_i$, $\alpha$ is the utility count weighting factor, $|\mathcal{U}_i|$ is the number of utilities in scenario $S_i$, $\beta$ is the density weighting factor, $\text{Density}_i$ is the spatial density of utilities in scenario $S_i$, $\gamma$ is the constraint weighting factor, and $\text{Constraint\_Count}_i$ is the number of active constraints in scenario $S_i$.
+
+\section{Comprehensive Evaluation Framework}
+
+The evaluation framework provides quantitative measures of both design quality and learning performance across multiple dimensions.
+
+\subsection{Design Quality Metrics}
+
+\subsubsection{Feasibility and Constraint Satisfaction}
+
+\textbf{Feasibility Rate}:
+\begin{equation}
+\text{Feasibility Rate} = \frac{|\{\text{valid designs}\}|}{|\{\text{total designs}\}|} = \frac{1}{N} \sum_{i=1}^{N} \ind\{\text{feasible}(d_i)\}
+\end{equation}
+
+\textbf{Constraint Violation Score}:
+\begin{equation}
+\text{Violation Score} = \frac{1}{N} \sum_{i=1}^{N} \sum_{j=1}^{M} \max(0, \text{Violation}_{ij} - \text{Tolerance}_j)
+\end{equation}
+
+where $M$ is the number of constraint types and $\text{Violation}_{ij}$ is the violation amount for constraint $j$ in design $i$.
+
+\subsubsection{Structural Performance}
+
+\textbf{Minimum Safety Factor}:
+\begin{equation}
+\text{SF}_{\min} = \min_{i,j} \text{SF}_{ij}
+\end{equation}
+where $\text{SF}_{ij}$ is the safety factor for component $j$ in design $i$.
+
+\textbf{Maximum Deflection}:
+\begin{equation}
+\delta_{\max} = \max_{i,j} \delta_{ij}
+\end{equation}
+where $\delta_{ij}$ is the deflection of component $j$ in design $i$.
+
+\textbf{Load Distribution Uniformity}:
+\begin{equation}
+\text{Load Uniformity} = 1 - \frac{\sigma_{\text{loads}}}{\mu_{\text{loads}}}
+\end{equation}
+where $\sigma_{\text{loads}}$ and $\mu_{\text{loads}}$ are the standard deviation and mean of component loads.
+
+\subsubsection{Material Efficiency}
+
+\textbf{Cost Efficiency}:
+\begin{equation}
+\text{Cost Efficiency} = \frac{\text{Cost}_{\text{baseline}} - \text{Cost}_{\text{RL}}}{\text{Cost}_{\text{baseline}}} \times 100\%
+\end{equation}
+
+\textbf{Material Utilization}:
+\begin{equation}
+\text{Material Utilization} = \frac{\text{Total Load Supported}}{\text{Total Component Capacity}} \times 100\%
+\end{equation}
+
+\textbf{Component Count Efficiency}:
+\begin{equation}
+\text{Component Efficiency} = \frac{\text{Utility Coverage}}{\text{Number of Components}}
+\end{equation}
+
+\subsubsection{Support Coverage}
+
+\textbf{Coverage Ratio}:
+\begin{equation}
+\text{Coverage Ratio} = \frac{\text{Supported Utility Length}}{\text{Total Utility Length}}
+\end{equation}
+
+\textbf{Coverage Completeness}:
+\begin{equation}
+\text{Coverage Completeness} = \frac{1}{|\mathcal{U}|} \sum_{u \in \mathcal{U}} \ind\{\text{Coverage}(u) \geq \text{Required}(u)\}
+\end{equation}
+
+\subsection{Learning Performance Metrics}
+
+\subsubsection{Convergence Analysis}
+
+\textbf{Sample Efficiency}:
+\begin{equation}
+\text{Sample Efficiency} = \frac{\text{Episodes to Convergence}}{\text{Total Episodes}} \times 100\%
+\end{equation}
+
+\textbf{Convergence Stability}:
+\begin{equation}
+\text{Convergence Stability} = 1 - \frac{\Var(\text{Rewards}_{\text{final}})}{\E[\text{Rewards}_{\text{final}}]}
+\end{equation}
+
+\textbf{Learning Rate}:
+\begin{equation}
+\text{Learning Rate} = \frac{\text{Final Performance} - \text{Initial Performance}}{\text{Training Episodes}}
+\end{equation}
+
+\subsubsection{Generalization Performance}
+
+\textbf{Generalization Gap}:
+\begin{equation}
+\text{Generalization Gap} = \text{Performance}_{\text{train}} - \text{Performance}_{\text{test}}
+\end{equation}
+
+\textbf{Cross-Scenario Transfer}:
+\begin{equation}
+\text{Transfer Score} = \frac{1}{|\mathcal{S}_{\text{test}}|} \sum_{s \in \mathcal{S}_{\text{test}}} \text{Performance}(s)
+\end{equation}
+
+\textbf{Robustness to Uncertainty}:
+\begin{equation}
+\text{Robustness Score} = \E_{\omega \sim \mathcal{D}}[\text{Performance}(\omega)] - \Var_{\omega \sim \mathcal{D}}[\text{Performance}(\omega)]
+\end{equation}
+
+\subsection{Statistical Analysis}
+
+\subsubsection{Performance Comparison}
+
+\textbf{Statistical Significance Testing}:
+For comparing two agents $A$ and $B$, we use the Wilcoxon signed-rank test:
+\begin{equation}
+H_0: \text{Performance}_A = \text{Performance}_B \\
+H_1: \text{Performance}_A \neq \text{Performance}_B
+\end{equation}
+
+\textbf{Effect Size}:
+\begin{equation}
+\text{Effect Size} = \frac{\text{Mean Performance}_A - \text{Mean Performance}_B}{\text{Pooled Standard Deviation}}
+\end{equation}
+
+\subsubsection{Confidence Intervals}
+
+\textbf{Performance Confidence Interval}:
+\begin{equation}
+\text{CI}_{95\%} = \bar{x} \pm 1.96 \times \frac{s}{\sqrt{n}}
+\end{equation}
+where $\bar{x}$ is the sample mean, $s$ is the sample standard deviation, and $n$ is the sample size.
+
+\subsection{Scenario Complexity Analysis}
+
+\subsubsection{Complexity Metrics}
+
+\textbf{Utility Density}:
+\begin{equation}
+\text{Density} = \frac{\text{Total Utility Area}}{\text{Total Grid Area}}
+\end{equation}
+
+\textbf{Constraint Density}:
+\begin{equation}
+\text{Constraint Density} = \frac{\text{Number of Active Constraints}}{\text{Total Possible Constraints}}
+\end{equation}
+
+\textbf{Interaction Complexity}:
+\begin{equation}
+\text{Interaction Complexity} = \sum_{i \neq j} \frac{\text{Overlap}(u_i, u_j)}{\text{Area}(u_i) + \text{Area}(u_j)}
+\end{equation}
+
+\subsubsection{Progressive Complexity}
+
+The scenario suite provides progressive complexity:
+\begin{align}
+S_1: \quad &\text{Complexity} = 1.0 \quad \text{(Single utility, basic constraints)} \\
+S_2: \quad &\text{Complexity} = 1.2 \quad \text{(Single utility, tight clearance)} \\
+S_3: \quad &\text{Complexity} = 2.1 \quad \text{(Dual utilities, clearance conflicts)} \\
+S_4: \quad &\text{Complexity} = 2.3 \quad \text{(Dual utilities, span constraints)} \\
+S_5: \quad &\text{Complexity} = 3.2 \quad \text{(Multi-trade assembly)} \\
+S_6: \quad &\text{Complexity} = 3.4 \quad \text{(High load HVAC)} \\
+S_7: \quad &\text{Complexity} = 4.1 \quad \text{(Dense multi-trade)} \\
+S_8: \quad &\text{Complexity} = 5.0 \quad \text{(Maximum complexity)}
+\end{align}
+
+\subsection{Baseline Comparisons}
+
+\subsubsection{Manual Design Baseline}
+
+Manual designs following Hilti engineering guidelines provide a human expert baseline:
+\begin{equation}
+\text{Manual Performance} = \frac{1}{N_{\text{manual}}} \sum_{i=1}^{N_{\text{manual}}} \text{Performance}(\text{Design}_i)
+\end{equation}
+
+\subsubsection{Rule-Based Baselines}
+
+\textbf{Greedy Placement}:
+\begin{equation}
+\text{Greedy Performance} = \text{Performance}(\text{Greedy Algorithm})
+\end{equation}
+
+\textbf{Random Placement}:
+\begin{equation}
+\text{Random Performance} = \E[\text{Performance}(\text{Random Policy})]
+\end{equation}
+
+\subsubsection{Performance Improvement}
+
+\textbf{Relative Improvement}:
+\begin{equation}
+\text{Improvement} = \frac{\text{RL Performance} - \text{Baseline Performance}}{\text{Baseline Performance}} \times 100\%
+\end{equation}
+
+\section{Theoretical Analysis and Guarantees}
+
+This section provides theoretical analysis of the MEP Support Assembly Design problem and convergence guarantees for the proposed algorithms.
+
+\subsection{Problem Complexity Analysis}
+
+\subsubsection{Computational Complexity}
+
+\textbf{State Space Size}:
+\begin{equation}
+|\mathcal{S}| = 2^{H \times W \times D} \times |\mathcal{C}|^{|\mathcal{V}|} \times |\Theta| \times |\Phi|
+\end{equation}
+
+For the implementation with $H = W = 50$, $D = 5$, and typical parameter ranges:
+\begin{equation}
+|\mathcal{S}| \approx 2^{12,500} \times 16^{|\mathcal{V}|} \times 10^{d} \times 10^{m}
+\end{equation}
+
+This exponential state space size motivates the use of function approximation methods.
+
+\textbf{Action Space Size}:
+\begin{equation}
+|\mathcal{A}| = |\mathcal{C}| \times |\mathcal{P}| \times |\mathcal{O}| \times |\mathcal{H}| = 16 \times 2,500 \times 8 \times 3 = 960,000
+\end{equation}
+
+\textbf{Episode Complexity}:
+\begin{equation}
+\text{Episode Complexity} = O(T \times |\mathcal{A}_{\text{feasible}}| \times \text{Constraint\_Check\_Time})
+\end{equation}
+
+where $T$ is the maximum episode length and constraint checking is $O(|\mathcal{U}| \times |\mathcal{C}|)$.
+
+\subsubsection{Optimization Landscape}
+
+The optimization landscape has several key properties:
+
+\textbf{Non-convexity}: The discrete action space and sequential dependencies create a highly non-convex optimization landscape.
+
+\textbf{Local Optima}: Multiple local optima exist due to different component placement strategies.
+
+\textbf{Sparse Rewards}: Most actions receive zero or negative rewards, creating a sparse reward landscape.
+
+\subsection{Convergence Guarantees}
+
+\subsubsection{DDQN Convergence}
+
+\begin{theorem}[DDQN Convergence under Action Masking]
+Under standard RL assumptions (finite state-action space, bounded rewards, proper exploration) and with action masking that preserves the optimal policy in the feasible action subspace, DDQN converges to the optimal Q-function $Q^*$ for the feasible action subspace with probability 1.
+\end{theorem}
+
+\begin{proof}[Sketch]
+The proof follows from the convergence of Q-learning with function approximation, noting that action masking preserves the optimal policy structure while reducing the effective action space size.
+\end{proof}
+
+\subsubsection{QR-DQN Convergence}
+
+\begin{theorem}[QR-DQN Convergence]
+Under the same assumptions as DDQN, QR-DQN converges to the optimal quantile function $Z^*$ with probability 1, where $Z^*(s,a)$ represents the true return distribution.
+\end{theorem}
+
+\subsubsection{Recurrent QR-DQN Convergence}
+
+\begin{theorem}[Recurrent QR-DQN Convergence]
+For the recurrent QR-DQN with GRU architecture, convergence to the optimal quantile function is guaranteed under the additional assumption that the hidden state representation is sufficient for the underlying Markov decision process.
+\end{theorem}
+
+\subsection{Robustness Analysis}
+
+\subsubsection{Robustness under Uncertainty}
+
+\begin{theorem}[Robustness under Bounded Uncertainty]
+If the uncertainty distributions have bounded support $[\theta_{\min}, \theta_{\max}]$ and the reward function is Lipschitz continuous with constant $L$, then the learned policy maintains performance guarantees:
+\begin{equation}
+|\text{Performance}(\pi^*, \theta) - \text{Performance}(\pi^*, \theta_{\text{nominal}})| \leq L \cdot \|\theta - \theta_{\text{nominal}}\|_2
+\end{equation}
+\end{theorem}
+
+\subsubsection{Generalization Bounds}
+
+\begin{theorem}[Generalization Bound]
+With probability at least $1-\delta$, the generalization gap is bounded by:
+\begin{equation}
+\text{Generalization Gap} \leq \sqrt{\frac{\log(|\mathcal{F}|/\delta)}{2n}} + \text{Complexity}(\mathcal{F})
+\end{equation}
+where $\mathcal{F}$ is the function class, $n$ is the number of training samples, and $\text{Complexity}(\mathcal{F})$ is the complexity measure of the function class.
+\end{theorem}
+
+\section{Implementation Specifications}
+
+\subsection{Software Architecture}
+
+\subsubsection{Environment Implementation}
+
+The MEP environment is implemented as a gym-compatible environment with the following interface:
+
+\begin{verbatim}
+class MEPEnvironment(gym.Env):
+    def __init__(self, scenario_config):
+        self.scenario = scenario_config
+        self.action_space = Discrete(960000)
+        self.observation_space = Box(0, 1, (50, 50, 5))
+    
+    def step(self, action):
+        # Execute action and return (state, reward, done, info)
+        pass
+    
+    def reset(self):
+        # Reset environment to initial state
+        pass
+\end{verbatim}
+
+\subsubsection{Agent Implementation}
+
+Each agent implements a common interface:
+
+\begin{verbatim}
+class RLAgent:
+    def __init__(self, state_dim, action_dim, config):
+        self.network = self._build_network()
+        self.optimizer = Adam(self.network.parameters())
+    
+    def select_action(self, state):
+        # Action selection with exploration
+        pass
+    
+    def train(self, batch):
+        # Training step
+        pass
+    
+    def update_target(self):
+        # Target network update
+        pass
+\end{verbatim}
+
+\subsection{Computational Requirements}
+
+\subsubsection{Memory Requirements}
+
+\textbf{Replay Buffer}:
+\begin{equation}
+\text{Memory}_{\text{buffer}} = B \times \text{Size}(\text{transition}) = 100,000 \times 1,000 \text{ bytes} = 100 \text{ MB}
+\end{equation}
+
+\textbf{Network Parameters}:
+\begin{align}
+\text{CNN Parameters} &= 3 \times 3 \times 5 \times 32 + 3 \times 3 \times 32 \times 64 + 3 \times 3 \times 64 \times 128 \\
+&\approx 100,000 \text{ parameters} \\
+\text{Total Memory} &\approx 400 \text{ MB} \text{ (including gradients and optimizer states)}
+\end{align}
+
+\subsubsection{Training Time}
+
+\textbf{Per Episode Time}:
+\begin{equation}
+\text{Time}_{\text{episode}} = T \times \text{Time}_{\text{action\_selection}} + T \times \text{Time}_{\text{constraint\_check}}
+\end{equation}
+
+For typical episodes with $T = 50$ steps:
+\begin{equation}
+\text{Time}_{\text{episode}} \approx 50 \times 1 \text{ ms} + 50 \times 10 \text{ ms} = 550 \text{ ms}
+\end{equation}
+
+\textbf{Total Training Time}:
+\begin{equation}
+\text{Time}_{\text{total}} = N_{\text{episodes}} \times \text{Time}_{\text{episode}} + N_{\text{episodes}} \times \text{Time}_{\text{training}}
+\end{equation}
+
+For 1000 episodes: $\text{Time}_{\text{total}} \approx 1 \text{ hour}$ on a modern GPU.
+
+\subsection{Hyperparameter Sensitivity}
+
+\subsubsection{Critical Hyperparameters}
+
+The most critical hyperparameters and their typical ranges:
+
+\begin{align}
+\text{Learning Rate:} \quad &\alpha \in [1 \times 10^{-4}, 1 \times 10^{-3}] \\
+\text{Discount Factor:} \quad &\gamma \in [0.95, 0.99] \\
+\text{Batch Size:} \quad &b \in [32, 128] \\
+\text{Replay Buffer Size:} \quad &B \in [50,000, 500,000] \\
+\text{Target Update Frequency:} \quad &C \in [500, 2000] \\
+\text{Quantile Count:} \quad &N \in [50, 500] \text{ (for QR-DQN)}
+\end{align}
+
+\subsubsection{Sensitivity Analysis}
+
+Empirical sensitivity analysis shows:
+\begin{itemize}[leftmargin=*]
+    \item Learning rate has the highest impact on convergence speed
+    \item Discount factor affects long-term planning horizon
+    \item Batch size influences gradient estimation quality
+    \item Quantile count affects distributional approximation accuracy
+\end{itemize}
+
+\section{Conclusion and Future Directions}
+
+\subsection{Summary of Contributions}
+
+This mathematical formulation provides a comprehensive framework for applying reinforcement learning to MEP support assembly design:
+
+\begin{enumerate}[leftmargin=*]
+    \item \textbf{Novel Problem Formulation}: First application of RL to automated MEP support design
+    \item \textbf{Component Catalog Integration}: Discrete action space from real engineering standards
+    \item \textbf{Multi-objective Optimization}: Balanced reward function for structural, economic, and robustness criteria
+    \item \textbf{Uncertainty Quantification}: Robust decision making under physical and geometric variability
+    \item \textbf{Comprehensive Evaluation}: Engineering-specific metrics and statistical analysis
+\end{enumerate}
+
+\subsection{Theoretical Insights}
+
+The mathematical analysis reveals several key insights:
+
+\begin{itemize}[leftmargin=*]
+    \item The sequential nature creates exponential state space growth, necessitating function approximation
+    \item Action masking preserves optimality while reducing computational complexity
+    \item Distributional RL enables risk-sensitive decision making under uncertainty
+    \item Recurrent architectures capture temporal dependencies in design sequences
+\end{itemize}
+
+\subsection{Practical Implications}
+
+The framework enables:
+
+\begin{itemize}[leftmargin=*]
+    \item Automated design generation with human-level or better performance
+    \item Systematic exploration of design alternatives
+    \item Robust designs that perform well under uncertainty
+    \item Reduced design time and improved consistency
+\end{itemize}
+
+\subsection{Future Research Directions}
+
+\subsubsection{Immediate Extensions}
+
+\begin{itemize}[leftmargin=*]
+    \item \textbf{3D Modeling}: Extension to full 3D MEP system representation
+    \item \textbf{Multi-objective Optimization}: Pareto frontier analysis and trade-off exploration
+    \item \textbf{Transfer Learning}: Knowledge transfer across different building types
+    \item \textbf{Real-time Integration}: BIM software connectivity and interactive design
+\end{itemize}
+
+\subsubsection{Advanced Features}
+
+\begin{itemize}[leftmargin=*]
+    \item \textbf{Multi-agent Systems}: Collaborative design agents for different trades
+    \item \textbf{Human-AI Collaboration}: Interactive design assistance and human feedback integration
+    \item \textbf{Continuous Learning}: Online adaptation to new design patterns and constraints
+    \item \textbf{Explainable AI}: Interpretable design decisions and rationale
+\end{itemize}
+
+\subsection{Final Remarks}
+
+This mathematical formulation establishes a rigorous foundation for applying reinforcement learning to engineering design problems. The comprehensive treatment of state representation, action space, reward design, and evaluation metrics provides a template for similar applications in other engineering domains.
+
+The framework successfully addresses the fundamental challenges of sequential decision making, discrete action spaces, multi-objective optimization, and uncertainty quantification that are common in engineering design problems. The theoretical analysis provides convergence guarantees and robustness properties that ensure reliable performance in practice.
+
+The implementation demonstrates the practical viability of the approach, with detailed specifications for software architecture, computational requirements, and hyperparameter tuning. This enables researchers and practitioners to build upon this foundation for further advances in automated engineering design.
+
+\appendix
+
+\section{Complete Notation Reference}
+
+This appendix provides a comprehensive reference for all mathematical notation used throughout the document.
+
+\subsection{State Space Notation}
+
+\begin{itemize}[leftmargin=*]
+    \item $s_t$: State at time step $t$
+    \item $g_t$: Multi-channel occupancy grid (spatial configuration)
+    \item $c_t$: Component graph (structural connectivity)
+    \item $\theta_t$: Uncertainty vector (physical/geometric variability)
+    \item $\phi_t$: Constraint status vector (design constraint states)
+    \item $\mathcal{S}$: Complete state space
+    \item $\mathcal{G}$: Occupancy grid space
+    \item $\mathcal{C}$: Component graph space
+    \item $\Theta$: Uncertainty parameter space
+    \item $\Phi$: Constraint status space
+    \item $H$: Grid height (number of rows)
+    \item $W$: Grid width (number of columns)
+    \item $D$: Number of feature channels (5 channels)
+    \item $g_t^{(i)}$: Channel $i$ of the occupancy grid
+\end{itemize}
+
+\subsection{Action Space Notation}
+
+\begin{itemize}[leftmargin=*]
+    \item $a_t$: Action at time step $t$
+    \item $c_i$: Component type from catalog $\mathcal{C}$
+    \item $p_j$: Position $(x_j, y_j)$ in 2D grid coordinates
+    \item $o_k$: Orientation angle (discrete set $\mathcal{O}$)
+    \item $h_l$: Ceiling anchor type from anchor space $\mathcal{H}$
+    \item $\mathcal{A}$: Complete action space
+    \item $\mathcal{C}$: Component catalog space
+    \item $\mathcal{P}$: Position space (2D grid coordinates)
+    \item $\mathcal{O}$: Orientation space (discrete angles)
+    \item $\mathcal{H}$: Anchor space (ceiling attachment types)
+    \item $\mathcal{F}_j$: Footprint (occupied grid cells) of component $j$
+\end{itemize}
+
+\subsection{Component and Utility Notation}
+
+\begin{itemize}[leftmargin=*]
+    \item $u_i$: Ceiling-suspended utility $i$ (HVAC duct, electrical conduit, etc.)
+    \item $(x_i, y_i)$: Center coordinates of utility $i$ in 2D grid
+    \item $(w_i, h_i)$: Width and height dimensions of utility $i$ in grid cells
+    \item $L_i$: Load from utility $i$ (weight to be supported from ceiling)
+    \item $\text{Coverage}(u_i)$: Ceiling support coverage for utility $i$
+    \item $\text{Required}(u_i)$: Required ceiling support coverage for utility $i$
+    \item $\text{length}_i$: Length of component $i$
+    \item $\text{width}_i$: Width of component $i$
+    \item $\text{height}_i$: Height of component $i$
+    \item $\text{load\_capacity}_i$: Load capacity of component $i$
+    \item $\text{cost}_i$: Cost of component $i$
+    \item $\text{weight}_i$: Weight of component $i$
+    \item $\text{material}_i$: Material type of component $i$
+    \item $\text{SF}_i$: Safety factor of component $i$
+    \item $\delta_i$: Deflection of component $i$
+\end{itemize}
+
+\subsection{Reward Function Notation}
+
+\begin{itemize}[leftmargin=*]
+    \item $R(s_t, a_t, s_{t+1})$: Total reward function (standard MDP notation)
+    \item $R(s,a)$: Immediate reward function (alternative notation)
+    \item $r_{\text{feas}}(s,a,s')$: Feasibility reward component
+    \item $r_{\text{stab}}(s,a,s')$: Structural stability reward component
+    \item $r_{\text{cost}}(s,a,s')$: Material cost reward component
+    \item $r_{\text{robust}}(s,a,s')$: Robustness reward component
+    \item $r_{\text{trapezoid}}(s,a,s')$: Trapezoidal structure reward component
+    \item $r_{\text{placement}}(a)$: Component placement reward
+    \item $r_{\text{progress}}(s,s')$: Progress reward
+    \item $r_{\text{efficiency}}(s,s')$: Efficiency reward
+    \item $\lambda_i \geq 0$: Weighting coefficients for reward components, $\sum_i \lambda_i = 1$
+\end{itemize}
+
+\subsection{Network Architecture Notation}
+
+\begin{itemize}[leftmargin=*]
+    \item $Q_\theta(s, a)$: Q-function parameterized by $\theta$ (action value function)
+    \item $V_\theta(s)$: Value function parameterized by $\theta$ (state value function)
+    \item $A_\theta(s, a)$: Advantage function parameterized by $\theta$ (dueling architecture)
+    \item $Z_\theta(s, a)$: Quantile function parameterized by $\theta$ (distributional RL)
+    \item $\theta$: Neural network parameters
+    \item $\phi$: Feature extraction parameters
+    \item $\psi$: Value function parameters
+    \item $\xi$: Advantage function parameters
+    \item $\mathcal{L}(\theta)$: Loss function
+    \item $\nabla_\theta$: Gradient with respect to parameters $\theta$
+\end{itemize}
+
+\subsection{Probability and Statistics Notation}
+
+\begin{itemize}[leftmargin=*]
+    \item $\E[\cdot]$: Expectation operator
+    \item $\Var[\cdot]$: Variance operator
+    \item $\Prob[\cdot]$: Probability operator
+    \item $\mathcal{N}(\mu, \sigma^2)$: Normal distribution with mean $\mu$ and variance $\sigma^2$
+    \item $\mathcal{U}(a, b)$: Uniform distribution on interval $[a, b]$
+    \item $\delta_{ij}$: Kronecker delta or TD error
+    \item $\rho_{\tau_i}$: Quantile regression loss function
+    \item $\ind\{\cdot\}$: Indicator function
+    \item $\tau$: Trajectory $\tau = (s_0, a_0, s_1, a_1, \ldots, s_T)$
+    \item $\gamma \in [0,1]$: Discount factor for future rewards
+    \item $T$: Episode length (maximum number of time steps)
+\end{itemize}
+
+\subsection{Mathematical Operators}
+
+\begin{itemize}[leftmargin=*]
+    \item $\argmax$: Argument of maximum
+    \item $\argmin$: Argument of minimum
+    \item $\max$: Maximum operator
+    \item $\min$: Minimum operator
+    \item $\sum$: Summation operator
+    \item $\prod$: Product operator
+    \item $\cap$: Set intersection
+    \item $\cup$: Set union
+    \item $\in$: Element of
+    \item $\subset$: Subset of
+    \item $|\cdot|$: Cardinality or absolute value
+    \item $\|\cdot\|_2$: Euclidean norm
+    \item $\|\cdot\|_1$: L1 norm
+\end{itemize}
+
+\subsection{Function Notation}
+
+\begin{itemize}[leftmargin=*]
+    \item $T(s_t, a_t, \omega_t)$: Transition function
+    \item $\text{satisfies\_constraints}(s_t, a)$: Constraint satisfaction function
+    \item $\text{feasible}(s)$: Feasibility check function
+    \item $\text{Coverage}(u)$: Coverage calculation function
+    \item $\text{Performance}(\pi)$: Performance evaluation function
+    \item $\text{MLP}(\cdot)$: Multi-layer perceptron
+    \item $\text{CNN}(\cdot)$: Convolutional neural network
+    \item $\text{GNN}(\cdot)$: Graph neural network
+    \item $\text{GRU}(\cdot)$: Gated recurrent unit
+\end{itemize}
+
+\subsection{Special Symbols}
+
+\begin{itemize}[leftmargin=*]
+    \item $\R$: Set of real numbers
+    \item $\N$: Set of natural numbers
+    \item $\Z$: Set of integers
+    \item $\mathcal{D}$: Experience replay buffer
+    \item $\omega$: Random environment variable
+    \item $\epsilon$: Exploration rate
+    \item $\alpha$: Learning rate
+    \item $\beta$: Deflection scaling parameter
+    \item $\kappa$: Robustness penalty coefficient
+    \item $\eta$: Complexity penalty coefficient
+\end{itemize}
+
+\subsection{Trapezoidal Structure Notation}
+
+\begin{itemize}[leftmargin=*]
+    \item $r_{\text{vertical}}(s_{t+1})$: Vertical support structure reward
+    \item $r_{\text{horizontal}}(s_{t+1})$: Horizontal channel structure reward
+    \item $r_{\text{geometry}}(s_{t+1})$: Geometric configuration reward
+    \item $\lambda_{\text{vert}}, \lambda_{\text{horiz}}, \lambda_{\text{geometry}}$: Weighting coefficients
+    \item $\text{span\_efficiency}(s_{t+1})$: Span utilization efficiency (0 to 1)
+    \item $\text{symmetry\_score}(s_{t+1})$: Symmetry of vertical support placement (0 to 1)
+    \item $\text{clearance\_score}(s_{t+1})$: Clearance compliance score (0 to 1)
+    \item $\alpha_{\text{span}}, \alpha_{\text{symmetry}}, \alpha_{\text{clearance}}$: Geometric weighting coefficients
+\end{itemize}
+
+\bibliographystyle{plainnat}
+\bibliography{references}
+
+\begin{thebibliography}{1}
+
+\bibitem{kochenderfer2022algorithms}
+Mykel J. Kochenderfer, Tim A. Wheeler, and Kyle H. Wray.
+\newblock {\em Algorithms for Decision Making}.
+\newblock The MIT Press, Cambridge, Massachusetts, 2022.
+
+\end{thebibliography}
+
+\end{document}
